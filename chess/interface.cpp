@@ -508,3 +508,5 @@ void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutM
 	}
 }
 //cighcdhkkfedbigaifjhehjlj 保守进攻 一直输/行棋错误
+//gabidcgcekkefhfdiihjjljhg  飞花逐月，还是输
+//cihgcdgkkfidbegaifjhehjlj   双喜阵，对A8和成都理工可以坚持更久，但现有算法不能够很好利用这个布局，这个布局目前打不过旧布局
