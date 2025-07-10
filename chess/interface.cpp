@@ -336,18 +336,18 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 				}
 			}
 			//根据不同结果修改棋盘概率表
-			switch (result)		
+			switch (result)
 			{
 				//对方棋子被己方吃掉
-			case 0:			
+			case 0:
 				Ina_step[0] = 2;
 				Ina_step[1] = 0;
-				k = cMap[y2][x2] - 'a';  
+				k = cMap[y2][x2] - 'a';
 				refreshEnemy0(k, cMap, probabilityTable, y1, x1, y2, x2);
 				cMap[y1][x1] = '0';
 				break;
 				//对方吃掉己方棋子
-			case 1:			
+			case 1:
 				Ina_step[0] = 2;
 				Ina_step[1] = 0;
 				k = cMap[y2][x2] - 'a';
@@ -356,7 +356,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 				cMap[y1][x1] = '0';
 				break;
 				//双方棋子对死
-			case 2:			
+			case 2:
 				Ina_step[0] = 2;
 				Ina_step[1] = 0;
 				k = cMap[y2][x2] - 'a';
@@ -365,7 +365,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 				cMap[y2][x2] = '0';
 				break;
 				//对方移动棋子
-			case 3:			
+			case 3:
 				Ina_step[1]++;
 				refreshEnemy3(y1, x1, y2, x2, probabilityTable);
 				cMap[y2][x2] = cMap[y1][x1];
@@ -380,7 +380,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 		x1 = cOutMessage[10] - '0';
 		y2 = cOutMessage[11] - 'A';
 		x2 = cOutMessage[12] - '0';
-		result = cInMessage[7] - '0';	
+		result = cInMessage[7] - '0';
 		if (cInMessage[8] == ' ' && cInMessage[9] >= 'A' && cInMessage[9] <= 'L') //对方司令战死后显示军旗位置
 		{
 			cMap[(cInMessage[10] - 'A')][cInMessage[11] - '0'] = 'L';
@@ -400,13 +400,13 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 				probabilityTable[3][9] = 0;
 			}
 		}
-		switch (result)		
+		switch (result)
 		{
 			//己方棋子被对方吃掉
-		case 0:			
+		case 0:
 			Ina_step[0] = 1;
 			Ina_step[1] = 0;
-			k = cMap[y1][x1] - 'a'; 
+			k = cMap[y1][x1] - 'a';
 			refreshMy0(k, cMap, probabilityTable, y1, x1, y2, x2);
 			cMap[y1][x1] = '0';
 			for (int n = 0; n < 25; n++) {    //// 更新对方棋子的攻击记录
@@ -416,7 +416,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 			}
 			break;
 			//己方吃掉对方棋子
-		case 1:			
+		case 1:
 			Ina_step[0] = 1;
 			Ina_step[1] = 0;
 			k = cMap[y1][x1] - 'a';
@@ -425,7 +425,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 			cMap[y1][x1] = '0';
 			break;
 			//双方棋子对死
-		case 2:			
+		case 2:
 			Ina_step[0] = 1;
 			Ina_step[1] = 0;
 			k = cMap[y1][x1] - 'a';
@@ -434,7 +434,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 			cMap[y2][x2] = '0';
 			break;
 			//己方移动棋子
-		case 3:			
+		case 3:
 			Ina_step[1]++;
 			cMap[y2][x2] = cMap[y1][x1];
 			cMap[y1][x1] = '0';
@@ -486,7 +486,7 @@ void FreshMap(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabi
 //函数功能：根据INFO指令,返回参赛队名		
 void CulInfo(char* cInMessage, char* cVer, char* cOutMessage)
 {
-	strcpy(cVer, cInMessage + 5);																										
+	strcpy(cVer, cInMessage + 5);
 	strcpy(cOutMessage, "NAME Burr of Singularity!");
 }
 /* 函数功能：根据START指令,返回布局											*/
@@ -500,8 +500,8 @@ void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutM
 	*iStep = cInMessage[13] - '0';
 	*iStep = *iStep * 10 + (cInMessage[14] - '0');
 	if (*iFirst == 0)	//	a司令,b军长,c师长,d旅长,e团长,f营长,g连长,h排长,i工兵,j地雷k炸弹,l军旗
-		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //先手 地雷包围军旗
-	else			
+		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //先手 地雷包围军旗cighfeidakbgkhcfjgjedljhi
+	else
 	{
 		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //后手  cehiakbcdikegfgjjdifhhglj:强攻击
 		Ina_step[0] = 1;
