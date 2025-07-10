@@ -55,7 +55,8 @@ int main()
 
 	//cin.gets(a,20)		gets(a)		cin.get(str,size).get();后面的get()用于清除前面输入的残留在缓冲区的换行符。
 	cin.getline(cInMessage, 200);		//获取来自裁判系统的指令 "GO 0000 0 00"
-
+	cIn1[0] = { 0 };
+	cIn2[0] = { 1 };
 	while (cInMessage[0] >= 'A')
 	{
 		if (strcmp(cIn1, cIn2) == 0) {
