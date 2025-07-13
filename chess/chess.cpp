@@ -532,31 +532,6 @@ void SituationEvaluation(char cMap[12][5], int probabilityTable[25][14])
 	}
 }
 
-int FindDiLei1(char cMap[12][5], int probabilityTable[25][14])
-{
-	int k = 0;
-	//敌方坐标（1，0）为地雷的概率
-	if (cMap[1][0] == '0' || (cMap[1][0] == 'X' && Judge(1, 0, 9, probabilityTable) > 5000))
-	{
-		if (cMap[1][1] == '0' || (cMap[1][1] == 'X' && Judge(1, 1, 9, probabilityTable) > 5000))//（1，1）
-			k = 1;
-		if (cMap[0][0] == '0' || (cMap[0][0] == 'X' && Judge(0, 0, 9, probabilityTable) > 5000))//（0，0）
-			k = 1;
-	}
-	return k;
-}
-int FindDiLei0(char cMap[12][5], int probabilityTable[25][14])
-{
-	int k = 0;
-	if (cMap[1][4] == '0' || (cMap[1][4] == 'X' && Judge(1, 4, 9, probabilityTable) > 5000))//（1，4）
-	{
-		if (cMap[1][3] == '0' || (cMap[1][3] == 'X' && Judge(1, 3, 9, probabilityTable) > 5000))//（1，3）
-			k = 1;
-		if (cMap[0][4] == '0' || (cMap[0][4] == 'X' && Judge(0, 4, 9, probabilityTable) > 5000))//（0.4）
-			k = 1;
-	}
-	return k;
-}
 //判断敌方军旗附近是否有地雷
 int FindDiLei(char cMap[12][5], int probabilityTable[25][14])
 {
@@ -577,7 +552,7 @@ int FindDiLei(char cMap[12][5], int probabilityTable[25][14])
 	{
 		if (cMap[1][4] == '0' || (cMap[1][4] == 'X' && Judge(1, 4, 9, probabilityTable) > 5000))
 		{
-			if (cMap[1][4] == '0' || (cMap[1][4] == 'X' && Judge(1, 4, 9, probabilityTable) > 5000))
+			if (cMap[1][3] == '0' || (cMap[1][3] == 'X' && Judge(1, 3, 9, probabilityTable) > 5000))
 				k = 1;
 			if (cMap[0][4] == '0' || (cMap[0][4] == 'X' && Judge(0, 4, 9, probabilityTable) > 5000))
 				k = 1;
@@ -585,16 +560,6 @@ int FindDiLei(char cMap[12][5], int probabilityTable[25][14])
 		if ((cMap[1][0] == '0' || (cMap[1][0] == 'X' && Judge(1, 0, 9, probabilityTable) > 5000)) && (cMap[1][1] == '0' || (cMap[1][1] == 'X' && Judge(1, 1, 9, probabilityTable) > 5000)) && (cMap[1][2] == '0' || (cMap[1][2] == 'X' && Judge(1, 2, 9, probabilityTable) > 5000)) && (cMap[1][3] == '0' || (cMap[1][3] == 'X' && Judge(1, 3, 9, probabilityTable) > 5000)))
 			k = 1;
 	}
-	else
-	{
-		if (FindDiLei1(cMap, probabilityTable) && FindDiLei0(cMap, probabilityTable))
-			k = 1;
-		if ((cMap[1][4] == '0' || (cMap[1][4] == 'X' && Judge(1, 4, 9, probabilityTable) > 5000)) && (cMap[1][3] == '0' || (cMap[1][3] == 'X' && Judge(1, 3, 9, probabilityTable) > 5000)) && (cMap[1][2] == '0' || (cMap[1][2] == 'X' && Judge(1, 2, 9, probabilityTable) > 5000)) && (cMap[1][1] == '0' || (cMap[1][1] == 'X' && Judge(1, 1, 9, probabilityTable) > 5000)))
-			k = 1;
-		if ((cMap[1][0] == '0' || (cMap[1][0] == 'X' && Judge(1, 0, 9, probabilityTable) > 5000)) && (cMap[1][1] == '0' || (cMap[1][1] == 'X' && Judge(1, 1, 9, probabilityTable) > 5000)) && (cMap[1][2] == '0' || (cMap[1][2] == 'X' && Judge(1, 2, 9, probabilityTable) > 5000)) && (cMap[1][3] == '0' || (cMap[1][3] == 'X' && Judge(1, 3, 9, probabilityTable) > 5000)))
-			k = 1;
-	}
-
 	return k;
 }
 //守护军旗
