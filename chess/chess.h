@@ -6,9 +6,10 @@
 #include"interface.h"
 #include"prepare.h"
 using namespace std;
-#define _CRT_SECURE_NO_DEPRECATE；
-#define _CRT_SECURE_NO_WARNINGS；
-#pragma warning(disable:4996)；
+//kc：下面三行均用于屏蔽安全警告，通常只需要保留其中一项
+#define _CRT_SECURE_NO_DEPRECATE
+#define _CRT_SECURE_NO_WARNINGS
+#pragma warning(disable:4996)
 
 int ThreatScore(int x, int y, int x1, int y1, int probabilityTable[25][14], char cMap[12][5]);
 int SolveThreatScore(int i, int j, int probabilityTable[25][14], char cMap[12][5]);

@@ -64,6 +64,7 @@ int IsRailway(int i, int j)
 //函数功能：i,j位置是否是对手棋子						
 int IsOppChess(char cMap[12][5], int i, int j)
 {
+	//kc：这个范围取决于prepare.cpp中的initmap函数中对敌方棋子的初始化定义（依据协议决定），有三种情况：无棋为O，未知子棋为X，已知棋子为大写的对应字母
 	if (cMap[i][j] >= 'A' && cMap[i][j] <= 'X')
 		return 1;
 	else
@@ -82,6 +83,10 @@ int SapperRail(int iSaMove[40][2], char cTryMap[12][5], int x, int y, int iNum)
 {
 	int i, t;
 	//可以前移:不在第一行,不在山界后,前方是空,落在铁道线上
+	// kc：iSaMove记录移动路径的数组，每行存储坐标[x,y],最多40步
+	// kc：iNum表示当前已记录的移动步数（初始值为0）
+	// kc：x,y表示当前工兵的位置
+	// kc：可能有问题
 	if (x > 0 && !IsAfterHill(x, y) && (cTryMap[x - 1][y] == '0' || IsOppChess(cTryMap, x - 1, y)) && IsRailway(x - 1, y))
 	{
 		t = 0;
@@ -96,12 +101,13 @@ int SapperRail(int iSaMove[40][2], char cTryMap[12][5], int x, int y, int iNum)
 			iNum++;
 			iSaMove[iNum][0] = x - 1;
 			iSaMove[iNum][1] = y;
+			//kc:如果是空地：清除当前位置并占领新位置
 			if (cTryMap[x - 1][y] == '0')
 			{
 				cTryMap[x][y] = '0';
 				cTryMap[x - 1][y] = 'i';
-				iNum = SapperRail(iSaMove, cTryMap, x - 1, y, iNum);
-				cTryMap[x][y] = 'i';
+				iNum = SapperRail(iSaMove, cTryMap, x - 1, y, iNum);	//kc:递归移动
+				cTryMap[x][y] = 'i';				//kc:回溯，回复地图状态
 				cTryMap[x - 1][y] = '0';
 			}
 		}

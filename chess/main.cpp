@@ -16,6 +16,7 @@ int main()
 	int iStep;				//进攻等待限制(单位步)[10,31]
 	char cInMessage[200];   //输入通信内容
 	char cOutMessage[200];  //输出通信内容
+	//kc：cIn1,cIn2未初始化
 	char cIn1[200], cIn2[200];
 	char cMap[12][5];		//棋盘
 	//概率表

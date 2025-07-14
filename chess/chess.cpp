@@ -16,6 +16,7 @@ int track[100];
 int jq = 0;//表示对方司令死后裁判发给我方对方军棋位置信息，1代表第一次发送，非1代表不是第一次发送
 int x11, y11, x21, y21;//记录敌方上一步的行旗
 int moveCount[12][5]; // 统计每个棋子的移动次数
+//kc：MyScore有什么用，每个位置的分值的依据是什么？？
 int MyScore[12][5] = {
 	500 ,1000,600 ,1000,800,  //我方棋盘分值
 	200 ,600 ,500 ,600 ,200,
@@ -30,6 +31,8 @@ int MyScore[12][5] = {
 	500 ,100 ,100 ,100 ,500,
 	200 ,-1000 ,200 ,-1000 ,200 };
 //评估敌方棋子的分布密度
+//kc：分布密度一定程度上决定了棋子的重要性（如军旗所在位置）
+//kc：但是下面的这种算法把我方棋子也考虑在内，是否会不太准确
 static int evaluateEnemyDensity(int x, int y, char cMap[12][5])
 {
 	int density = 0;
@@ -38,7 +41,7 @@ static int evaluateEnemyDensity(int x, int y, char cMap[12][5])
 		for (int dy = -1; dy <= 1; dy++) {
 			int nx = x + dx, ny = y + dy;
 			if (nx >= 0 && nx < 12 && ny >= 0 && ny < 5) {
-				if (cMap[nx][ny] >= 'A' && cMap[nx][ny] <= 'X') {
+				if (cMap[nx][ny] >= 'A' && cMap[nx][ny] <= 'X') {//kc：A-X代表的是什么？？
 					density++;
 				}
 			}
@@ -46,6 +49,7 @@ static int evaluateEnemyDensity(int x, int y, char cMap[12][5])
 	}
 	return density;
 }
+
 //靠近敌方司令部的位置 战略位置威胁
 static int isStrategicPosition(int x, int y, char cMap[12][5]) {
 	if ((x == 0 || x == 1||x==2) && (y == 0 || y == 4||y==2||y==1||y==3)) {
@@ -53,6 +57,7 @@ static int isStrategicPosition(int x, int y, char cMap[12][5]) {
 	}
 	return 0; 
 }
+
 //棋子的协同效应
 static int isLineFormation(int x, int y, int x1, int y1, char cMap[12][5]) {
 	// 判断是否形成横线
@@ -82,19 +87,23 @@ static int isEncirclement(int x, int y, int x1, int y1, char cMap[12][5]) {
 void processRailMove(int i, int j, char cMap[12][5], int allmove[200][2], int* k, char player) {
 	
 	if ((i == 1 || i == 5 || i == 6 || i == 10) && (j == 0 || j == 4)) {
-		int direction = (j == 0) ? 1 : -1; // 确定移动方向
+		//kc：只考虑了上下移动，没有考虑水平移动？？
+		int direction = (j == 0) ? 1 : -1; // 确定移动方向 kc：左侧第0列的向下移，右侧第4列的向上移
 		for (int i1 = i + direction; (j == 0 && i1 < 12) || (j == 4 && i1 >= 0); i1 += direction) {
 			if (cMap[i1][j] == '0') {
 				allmove[*k][0] = i1;
 				allmove[*k][1] = j;
 				(*k)++;
 			}
+			//kc：不管敌方棋子直接碰撞，对于工兵来说不就是送死吗？？
+			//kc：这个函数究竟是检查哪些地方可以移动并记录，但是并不代表就要这么走还是怎么样，否则这个地方就很不合理
 			else if ((cMap[i1][j] >= 'A' && cMap[i1][j] <= 'X') && player == 'E') { // 敌方棋子
 				allmove[*k][0] = i1;
 				allmove[*k][1] = j;
 				(*k)++;
 				break;
 			}
+			//kc：此位置有我方棋子时不能移动到此位置吧，这里算法是不是有问题？？
 			else if ((cMap[i1][j] >= 'a' && cMap[i1][j] <= 'l') && player == 'M') { // 己方棋子
 				allmove[*k][0] = i1;
 				allmove[*k][1] = j;
@@ -107,6 +116,7 @@ void processRailMove(int i, int j, char cMap[12][5], int allmove[200][2], int* k
 		}
 	}
 }
+
 //所要行走的位置对我方造成的威胁分值 
 //score 的值越大，表示当前棋子面临的威胁越大
 int ThreatScore(int x, int y, int x1, int y1, int probabilityTable[25][14], char cMap[12][5])
@@ -679,7 +689,9 @@ int AttackFor31(char cMap[12][5], int i0, int j0, int i1, int j1)
 // 评估中路铁轨攻击
 int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	int step0 = 0;
+	//kc：疑问：step0的作用是什么？？
 	int score = 0;
+	//kc：下面的算法讨论了在轨道中左中测的情况，没有考虑右中测的情况，这两边应该一样吧？？
 	if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
 		if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
 			score += 100000;
@@ -1006,11 +1018,12 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 }
 
 //移动的总体分数
+//kc：评估所有可行路径中的最优路径
 int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char cMap[12][5])
 {
 	int zha = 0;
 	char mchess[25];
-	int score = 0, weixief = 0, qipan = 0, jweixief = 0, sanyif = 0, teshu = 0, score1 = 0;
+	int score = 0, weixief = 0, qipan = 0, jweixief = 0, sanyif = 0, teshu = 0, score1 = 0;		//kc：各种评分
 	bool sanyi1 = false, sanyi2 = false, sanyi3 = false;
 	char cmap[12][5], cmap1[12][5];
 	int k, k1, k2, k3, i2, j2;
@@ -1028,14 +1041,19 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	cmap[i1][j1] = cmap[i][j];
 	cmap[i][j] = '0';
 
+	//kc:此处锁定敌方的两个大本营，
+	//kc:当确定其中一个大本营是军旗的概率为0时，就可以确定另一个大本营一定是军旗（军旗必须放在大本营中）
 	if (probabilityTable[1][11] == 0)
 		cMap[0][3] = 'L';
 	if (probabilityTable[3][11] == 0)
 		cMap[0][1] = 'L';
+
 	//    碰军旗        
 	MychessSort(cMap, mchess);
+	//kc：疑问：咱们总共棋子就那么多种，为什么还要大费心思把棋子做一个排序（此排序没有保存棋子对应的位置，只是将其按大小进行了排序）
 	if (cMap[i][j] <= 'e' || cMap[i][j] == 'k')//己方的大于旅长的棋子，和炸弹不碰己方大本营的棋子
 	{
+		//kc：避免较大的棋子放入大本营中（大本营中的棋子不可移动=丧失进攻能力）
 		if (cMap[11][1] == 'l' && i1 == 11 && j1 == 3)
 			teshu = teshu - 20000;
 		if (cMap[11][3] == 'l' && i1 == 11 && j1 == 1)
@@ -1044,6 +1062,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	//保护军旗
 	if (cMap[11][1] == 'l')
 	{
+		//kc：这里的“X”代表的是什么，在哪里定义的？？
 		if (cMap[10][1] == 'X' && i1 == 10 && j1 == 1)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 		if (cMap[10][0] == 'X' && cMap[11][0] == '0' && i1 == 10 && j1 == 0)
@@ -1057,10 +1076,12 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 		if (cMap[10][4] == 'X' && cMap[11][4] == '0' && i1 == 10 && j1 == 4)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
-		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)
+		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)	//kc：这里8代表是工兵吗？这个Judge函数的具体用法是？这一步的保护策略是什么，地方的工兵在我方地雷前面了，我们要干什么?
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 	}
+	//kc：疑问：地图中间，大本营相邻的位置不用讨论吗？这个位置是否需要添加保护策略？？
 	int step0 = 0;
+	//kc：疑问：step有什么用？？
 	evaluateMiddleRailAttack(cMap, i1, j1, teshu);//位于中路铁轨的棋子
 
     //当我方棋子在对面行营的时候
@@ -2388,6 +2409,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	score += isEncirclement(i, j, i1, j1, cmap);
 	return score;
 }
+//kc:做最终判断的决策：
 void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabilityTable[25][14])																	//cInMessage被去除掉，没什么作用
 {
 	strcpy(cOutMessage, "BESTMOVE A0A0");

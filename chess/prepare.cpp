@@ -35,6 +35,7 @@ void MychessSort(char cMap[12][5], char mc[25])
 				l = i;
 			}
 	}
+	//kc:冒泡排序（从小到大）
 	for (i = 0; i < l; i++)
 	{
 		for (int j = 0; j + i < l - 1; j++)
