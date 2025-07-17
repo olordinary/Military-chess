@@ -32,7 +32,6 @@ int MyScore[12][5] = {
 	200 ,-1000 ,200 ,-1000 ,200 };
 //评估敌方棋子的分布密度
 //kc：分布密度一定程度上决定了棋子的重要性（如军旗所在位置）
-//kc：但是下面的这种算法把我方棋子也考虑在内，是否会不太准确
 static int evaluateEnemyDensity(int x, int y, char cMap[12][5])
 {
 	int density = 0;
@@ -41,7 +40,7 @@ static int evaluateEnemyDensity(int x, int y, char cMap[12][5])
 		for (int dy = -1; dy <= 1; dy++) {
 			int nx = x + dx, ny = y + dy;
 			if (nx >= 0 && nx < 12 && ny >= 0 && ny < 5) {
-				if (cMap[nx][ny] >= 'A' && cMap[nx][ny] <= 'X') {//kc：A-X代表的是什么？？
+				if (cMap[nx][ny] >= 'A' && cMap[nx][ny] <= 'X') {//kc：A-X代表的是敌方的棋子
 					density++;
 				}
 			}
@@ -84,6 +83,8 @@ static int isEncirclement(int x, int y, int x1, int y1, char cMap[12][5]) {
 }
 
 // 检查铁轨上是否可以移动
+//kc:此函数只是检查哪些敌方可以移动并记录，并不代表就要这样走
+//kc:此处的k在chess.cpp中的OppnextMove中有定义，看了便可以理解此函数的用法
 void processRailMove(int i, int j, char cMap[12][5], int allmove[200][2], int* k, char player) {
 	
 	if ((i == 1 || i == 5 || i == 6 || i == 10) && (j == 0 || j == 4)) {
@@ -95,8 +96,7 @@ void processRailMove(int i, int j, char cMap[12][5], int allmove[200][2], int* k
 				allmove[*k][1] = j;
 				(*k)++;
 			}
-			//kc：不管敌方棋子直接碰撞，对于工兵来说不就是送死吗？？
-			//kc：这个函数究竟是检查哪些地方可以移动并记录，但是并不代表就要这么走还是怎么样，否则这个地方就很不合理
+
 			else if ((cMap[i1][j] >= 'A' && cMap[i1][j] <= 'X') && player == 'E') { // 敌方棋子
 				allmove[*k][0] = i1;
 				allmove[*k][1] = j;
@@ -285,6 +285,10 @@ int SolveThreatScore(int i, int j, int dz[25][14], char cMap[12][5])
 	return score;
 }
 //判断敌方的下一步 
+//kc:i,j表示当前棋子的位置
+//kc:allmove[200][2]记录所有敌方可能的移动情况
+//kc:k记录敌方所有可移动情况的总数量，返回k
+//kc:疑问：i1,j1,iSaMove,num1,camp的作用是？？貌似没有用到
 int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 {
 	int k = 0, i1, j1, num = 0, num1, iSaMove[40][2];
@@ -294,11 +298,13 @@ int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 	{
 		moveCount[i][j]++;
 		//可以前移:不在第一行,不在山界后,前方不是己方棋子,前方不是有棋子占领的行营
+		//kc:!IsOppChess代表是我方的棋
 		if (i > 0 && !IsAfterHill(i, j) && !IsOppChess(cMap, i - 1, j) && !IsFilledCamp(cMap, i - 1, j))
 		{
 			allmove[k][0] = i - 1;
 			allmove[k][1] = j;
 			k++;
+			//kc:在铁轨上
 			if ((j == 0 || j == 4) && i > 0 && i < 11)
 			{
 				processRailMove(i, j, cMap, allmove, &k, 'E');
@@ -312,6 +318,7 @@ int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 			k++;
 			if (i == 1 || i == 5 || i == 6 || i == 10)
 			{
+				//kc:疑问：processRailMove这个函数能实现左右移动的功能吗？？
 				processRailMove(i, j, cMap, allmove, &k, 'E');
 			}
 		}
@@ -323,6 +330,7 @@ int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 			k++;
 			if (i == 1 || i == 5 || i == 6 || i == 10)
 			{
+				//kc:疑问：processRailMove这个函数能实现左右移动的功能吗？？
 				processRailMove(i, j, cMap, allmove, &k, 'E');
 			}
 		}
@@ -652,11 +660,13 @@ int AttackFor31(char cMap[12][5], int i0, int j0, int i1, int j1)
 	return 0;
 }
 // 评估中路铁轨攻击
+//kc：下面的算法讨论了在轨道中左中测的情况，没有考虑右中测的情况，这两边应该一样吧？？
+//kc：核心策略：当（4,1）(4,3)行营都为空的时候，奖励我方棋子从(6,2)到(5,2)；奖励从(5,2)到(5,1)；奖励从(5,1)到(5,0)
 int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	int step0 = 0;
 	//kc：疑问：step0的作用是什么？？
 	int score = 0;
-	//kc：下面的算法讨论了在轨道中左中测的情况，没有考虑右中测的情况，这两边应该一样吧？？
+	
 	if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
 		if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
 			score += 100000;
@@ -676,7 +686,16 @@ int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	teshu += score;
 	return score;
 }
-//炸弹评估
+//炸弹评估主动进攻策略
+// kc：主要策略如下：
+// 1.主动进攻策略：在优势局（我方领先>=6子）时，强制双弹离开安全区（行营），高额奖励（5000）攻击敌方司令/军长；鼓励非行营炸弹主动拦截高价值目标（5000）
+// 2.动态威胁响应：持续跟踪敌方司令/军长位置，奖励炸弹靠近（3000）或紧急拦截（3500）
+// 3.军旗防护：检测敌方对我方军旗的直接威胁（9,1位置），触发全局惩罚（-3000），迫使AI优先防守。
+// 4.策略终止条件：当敌方可能一步威胁军旗时，函数提前返回 1，终止当前策略（确保防御优先）。
+//kc:oppnum1用来保存炸弹强制出行营时敌方的棋子位置
+//kc:oppnum2用来保存处理左侧炸弹出行营时敌方棋子的位置
+//kc:m是辅助记录敌方棋子的一个变量
+//kc：疑问：关于军旗保护的策略，只针对（9，1）这一步的进行保护的逻辑是什么？？有点不理解？？相关修改建议见元宝
 int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[25][14], int& teshu)
 {
 	int i, j, k, k1;
@@ -705,7 +724,9 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 					m++;
 				}
 			}
+			//kc:如果敌方仅一个棋子并且是司令或军长时，移动炸弹到该棋子位置
 			if (oppnum == 1) {
+				//kc:如果对手棋是司令，炸弹主动出击，炸死司令
 				if (Judge(oppnum1[0][0], oppnum1[0][1], 0, probabilityTable) >= 6000) {
 					if (oppnum1[0][1] <= 2) {
 						if (IsMyChess(cMap, 7, 1) == 1 && i1 == oppnum1[0][0] && j1 == oppnum1[0][1]) {
@@ -718,6 +739,8 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 						}
 					}
 				}
+
+				//kc:如果对手棋是军长，炸弹主动出击，炸死军长
 				if (Judge(oppnum1[0][0], oppnum1[0][1], 1, probabilityTable) >= 6000) {
 					if (oppnum1[0][1] <= 2) {
 						if (IsMyChess(cMap, 7, 1) == 1 && i1 == oppnum1[0][0] && j1 == oppnum1[0][1]) {
@@ -744,11 +767,14 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 			k = Oppnextmove(oppnum2[0][0], oppnum2[0][1], cMap, allmove2);
 			for (k1 = 0; k1 < k; k1++) {
+				//kc:敌方下一步可能会移动到我方军旗的位置，此时return1终止策略，避免军旗暴露
+				//kc:疑问：敌方棋子下一步可能移动到我方军旗位置时，直接结束此函数，草率否？？
 				if (cMap[allmove2[k1][0]][allmove2[k1][1]] == 'l') {
 					return 1;  // 判断对方左侧棋子对我方军旗是否存在着威胁
 				}
 			}
 			if (IsMyChess(cMap, 9, 1) == 1) {
+				//kc：当6/7/8行为对方司令的时候，奖励我方棋子向（7,0）移动
 				if (Judge(oppnum2[0][0], oppnum2[0][1], 0, probabilityTable) >= 6000) {
 					if (oppnum2[0][0] == 6 || oppnum2[0][0] == 7 || oppnum2[0][0] == 8) {
 						if (IsMyChess(cMap, 7, 1) == 1 && i1 == oppnum2[0][0] && j1 == 0) {
@@ -761,6 +787,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 						}
 					}
 				}
+				//kc：当6/7/8行为对方军长的时候，奖励我方棋子向（7,0）移动
 				if (Judge(oppnum2[0][0], oppnum2[0][1], 1, probabilityTable) >= 6000) {
 					if (oppnum2[0][0] == 6 || oppnum2[0][0] == 7 || oppnum2[0][0] == 8) {
 						if (IsMyChess(cMap, 7, 1) == 1 && i1 == oppnum2[0][0] && j1 == 0) {
@@ -819,6 +846,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 		}
 		// 炸弹主动出击
+		//kc:目标：奖励非行营炸弹拦截敌方司令/军长
 		if (boom != 0) {  
 			for (i = 0; i < 12; i++) {
 				for (j = 0; j < 5; j++) {
@@ -829,6 +857,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 									if (IsOppChess(cMap, k, l) == 1) {
 										int k1 = Oppnextmove(k, l, cMap, allmove2);
 										for (int k2 = 0; k2 < k1; k2++) {
+											//kc:敌方的下一步可能撞上炸弹
 											if (cMap[allmove2[k2][0]][allmove2[k2][1]] == 'k') {
 												if (Judge(k, l, 0, probabilityTable) >= 5000 && i1 == 1 && j1 == l) {
 													teshu += 5000;
@@ -848,6 +877,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 		}
     }
 	// 敌方军长司令出现在左右两侧的炸弹跟踪
+	//kc:左侧跟踪：炸弹在（7,1）,左侧0列有敌方司令/军长时
 	if (IsMyChess(cMap, 7, 1) && cMap[7][1] == 'k' && j1 == 0) {
 		for (i = 1; i < 11; i++) {
 			if (IsOppChess(cMap, i, 0) == 1 && Judge(i, 0, 0, probabilityTable) > 6000) {
@@ -858,6 +888,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 		}
 	}
+	//kc:右侧跟踪：炸弹在（7,3）,右侧4列有敌方司令/军长时
 	if (IsMyChess(cMap, 7, 3) && cMap[7][3] == 'k' && j1 == 4) {
 		for (i = 1; i < 11; i++) {
 			if (IsOppChess(cMap, i, 4) == 1 && Judge(i, 4, 0, probabilityTable) > 6000) {
@@ -868,6 +899,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 		}
 	}
+	//kc:特殊拦截：炸弹在（7,1），第6行有司令/军长，奖励炸弹移动到第六行
 	if (IsMyChess(cMap, 7, 1) == 1 && cMap[7][1] == 'k' && i1 == 6) {
 		for (j = 0; j < 4; j++) {
 			if (IsOppChess(cMap, 6, j) == 1 && Judge(6, 4, 0, probabilityTable) > 6000) {
@@ -878,6 +910,7 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 		}
 	}
+	//kc:军旗保护机制：当敌方可能占据重要战略位置的时候(（8,1）到（9，1）),全局惩罚，迫使程序优先防御
 	for (i = 0; i < 11; i++) {
 		for (j = 0; j < 4; j++) {
 			k = Oppnextmove(i, j, cMap, allmove2);
@@ -1013,25 +1046,30 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	if (probabilityTable[3][11] == 0)
 		cMap[0][1] = 'L';
 
-	//    碰军旗        
+	//    碰军旗   
+	//kc：将棋子按大小顺序排序，更新棋盘现有棋子的情况    
 	MychessSort(cMap, mchess);
-	//kc：疑问：咱们总共棋子就那么多种，为什么还要大费心思把棋子做一个排序（此排序没有保存棋子对应的位置，只是将其按大小进行了排序）
-	if (cMap[i][j] <= 'e' || cMap[i][j] == 'k')//己方的大于旅长的棋子，和炸弹不碰己方大本营的棋子
+
+	//kc：避免较大的棋子放入大本营中（大本营中的棋子不可移动=丧失进攻能力）
+	if (cMap[i][j] <= 'e' || cMap[i][j] == 'k')//己方的大于营长的棋子，和炸弹不碰己方大本营的棋子
 	{
-		//kc：避免较大的棋子放入大本营中（大本营中的棋子不可移动=丧失进攻能力）
 		if (cMap[11][1] == 'l' && i1 == 11 && j1 == 3)
 			teshu = teshu - 20000;
 		if (cMap[11][3] == 'l' && i1 == 11 && j1 == 1)
 			teshu = teshu - 20000;
 	}
 	//保护军旗
+	//kc："X"代表敌方的棋子，当军旗周围有敌方棋子时，主动进攻
 	if (cMap[11][1] == 'l')
 	{
-		//kc：这里的“X”代表的是什么，在哪里定义的？？
+		//kc:敌方在(10,1),我方攻击(10,1)
 		if (cMap[10][1] == 'X' && i1 == 10 && j1 == 1)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		//kc:敌方在(10,0),并且(11,0)为空，我方攻击(10,1)
 		if (cMap[10][0] == 'X' && cMap[11][0] == '0' && i1 == 10 && j1 == 0)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		//kc:敌方工兵大概率在(10,0)并且我方地雷在(11,0)
+		//kc:疑问：这里没有明确i1，j1等于几，即没有明确增加下一步具体往哪里走的特殊分，也就是不管下一步去哪，在这种情况下都加分，但是这样也解决不了这个问题啊？？能实质保护到军旗吗？是否合理？
 		if (cMap[10][0] == 'X' && cMap[11][0] == 'j' && Judge(10, 0, 8, probabilityTable) > 6000)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 	}
@@ -1041,16 +1079,18 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 		if (cMap[10][4] == 'X' && cMap[11][4] == '0' && i1 == 10 && j1 == 4)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
-		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)	//kc：这里8代表是工兵吗？这个Judge函数的具体用法是？这一步的保护策略是什么，地方的工兵在我方地雷前面了，我们要干什么?
+		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)	
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 	}
-	//kc：疑问：地图中间，大本营相邻的位置不用讨论吗？这个位置是否需要添加保护策略？？
+	//kc：疑问：地图中间，大本营相邻的位置(10,2)不用讨论吗？这个位置是否需要添加保护策略？？
 	int step0 = 0;
 	//kc：疑问：step有什么用？？
+
+	//kc:当敌方行营为空时，铁轨中路的棋子主动出击
 	evaluateMiddleRailAttack(cMap, i1, j1, teshu);//位于中路铁轨的棋子
 
-    //当我方棋子在对面行营的时候
-	if ((IsMyChess(cMap, 4, 1) == 1 && cMap[4][1] < 'e') || (IsMyChess(cMap, 4, 3) == 1 && cMap[4][1] < 'e'))
+    //当我方大于团长的棋子在对面行营的时候
+	if ((IsMyChess(cMap, 4, 1) == 1 && cMap[4][1] < 'e') || (IsMyChess(cMap, 4, 3) == 1 && cMap[4][3] < 'e'))
 	{
 		for (i1 = 3; i1 < 6; i1++)
 			for (j1 = 0; j1 < 5; j1++)
@@ -1058,6 +1098,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 	evaluateBombStrategy(cMap, i1, j1, probabilityTable, teshu);//炸弹评估
 	
+	//kc：疑问：下面这两段代码时在对(10,0)和(10,4)两个位置做战略防御，但是细节却有所不同，有什么说法吗？？
 	if (IsOppChess(cMap, 10, 0) == 1 && cMap[11][0] == '0' && IsMyChess(cMap, 9, 1) == 1 && i1 == 10 && j1 == 0)
 		teshu = teshu + 3500;
 	if (IsOppChess(cMap, 10, 4) == 1 && cMap[11][4] == '0' && IsMyChess(cMap, 9, 3) == 1 && i1 == 10 && j1 == 4)

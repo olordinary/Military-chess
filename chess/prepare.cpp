@@ -1,6 +1,7 @@
 #include"prepare.h"
 
-//函数功能：判断敌方是某个棋子的概率                                    
+//函数功能：判断敌方是某个棋子的概率   
+// kc:i,j表示坐标，k表示军种（从0到11依次是：司令、军长、……、工兵、地雷、炸弹、军旗）                                
 int Judge(int i, int j, int k, int probabilityTable[25][14])
 {
 	if (i < 0 || i >= 12 || j < 0 || j >= 5) {
@@ -58,6 +59,7 @@ int IsFilledCamp(char cMap[12][5], int i, int j)
 		return 0;
 }
 //(i，j)为不在行营且可以向左前方移动的棋
+//kc:只有6个兵站允许左前移动
 int Iszuoqian(int i, int j)
 {
 	if (i * 5 + j == 19 || i * 5 + j == 29 || i * 5 + j == 27 || i * 5 + j == 44 || i * 5 + j == 52 || i * 5 + j == 54)
@@ -68,6 +70,7 @@ int Iszuoqian(int i, int j)
 //(i，j)为不在行营且可以向右前方移动的棋
 int Isyouqian(int i, int j)
 {
+	//kc:只有6个兵站允许右前移动
 	if (i * 5 + j == 15 || i * 5 + j == 25 || i * 5 + j == 27 || i * 5 + j == 40 || i * 5 + j == 50 || i * 5 + j == 52)
 		return 1;
 	else
