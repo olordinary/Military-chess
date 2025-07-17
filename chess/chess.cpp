@@ -5,6 +5,10 @@
 /*	A司令,B军长,C师长,D旅长,E团长,F营长,G连长,H排长,I工兵,J地雷K炸弹,L军旗	*/
 /*	X未知对方棋子,0空棋位													*/
 /* ************************************************************************ */
+
+#include<vector>
+#include<queue>
+using std::queue;
 #include"chess.h"
 extern int step;
 int huang1 = 0;
@@ -1015,6 +1019,83 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	return 0; 
 }
 
+//*****************************
+int RailwayDistance(int sx, int sy, int tx, int ty, char cMap[12][5]) {
+	bool visited[12][5] = { 0 };
+	queue<pair<int, int>> q;
+	q.push({ sx, sy });
+	visited[sx][sy] = true;
+	int dist = 0;
+	int dx[4] = { -1,1,0,0 }, dy[4] = { 0,0,-1,1 };
+	while (!q.empty()) {
+		int sz = q.size();
+		while (sz--) {
+            // Replace the problematic line with the following code  
+            auto front = q.front();  
+            int x = front.first;  
+            int y = front.second;
+			q.pop();
+			if (x == tx && y == ty) return dist;
+			for (int d = 0; d < 4; d++) {
+				int nx = x + dx[d], ny = y + dy[d];
+				if (nx >= 0 && nx < 12 && ny >= 0 && ny < 5 &&
+					!visited[nx][ny] && IsRailway(nx, ny) &&
+					(cMap[nx][ny] == '0' || cMap[nx][ny] == 'j' || cMap[nx][ny] == 'X')) {
+					visited[nx][ny] = true;
+					q.push({ nx, ny });
+				}
+			}
+		}
+		dist++;
+	}
+	return 100; // 不可达
+}
+
+//*****************************
+int flexibilityOfSapper(int i, int j, int i1, int j1,char cMap[12][5], int probabilityTable[25][14])
+{
+	int score = 0;
+	// 1. 铁路突进加分
+	int minDistToCamp = 100, minDistToMine = 100;
+	for (int x = 0; x < 12; x++) {
+		for (int y = 0; y < 5; y++) {
+			// 敌方大本营
+			if (IsBaseCamp(x, y) && cMap[x][y] != '0') {
+				int dist = RailwayDistance(i, j, x, y, cMap); // 你需要实现这个函数
+				if (dist < minDistToCamp) minDistToCamp = dist;
+			}
+			// 敌方地雷
+			if (cMap[x][y] == 'j' || (cMap[x][y] == 'X' && Judge(x, y, 9, probabilityTable) > 8000)) {
+				int dist = RailwayDistance(i, j, x, y, cMap);
+				if (dist < minDistToMine) minDistToMine = dist;
+			}
+		}
+	}
+	if (minDistToCamp < 5) score += (10 - minDistToCamp) * 500;
+	if (minDistToMine < 5) score += (10 - minDistToMine) * 1000;
+
+	// 2. 排雷加分
+	int dx[8] = { -1,1,0,0,-1,-1,1,1 }, dy[8] = { 0,0,-1,1,-1,1,-1,1 };
+	for (int d = 0; d < 8; d++) {
+		int ni = i + dx[d], nj = j + dy[d];
+		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 &&
+			(cMap[ni][nj] == 'j' || (cMap[ni][nj] == 'X' && Judge(ni, nj, 9, probabilityTable) > 8000))) {
+			score += 3000;
+		}
+	}
+
+	// 3. 残局保留加分
+	if (NumChess(cMap) < 6) score += 2000;
+
+	// 4. 威胁区域加分
+	int enemyDensity = evaluateEnemyDensity(i, j, cMap);
+	if (enemyDensity >= 2) score += enemyDensity * 300;
+
+	return score;
+}
+
+
+
 //移动的总体分数
 //kc：评估所有可行路径中的最优路径
 int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char cMap[12][5])
@@ -1690,6 +1771,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		if (NumChess(cMap) < 8 && NumOppChess(cMap) < 8)
 			if (cMap[i][j] == 'k')
 				sanyif = sanyif + 20000;
+		if (Ina_step[1] > 28)
 		score1 = sanyif + teshu;
 	}
 	if (Ina_step[0] == 1 && Ina_step[1] > 12) //敌方的三十一步进行躲闪
@@ -2004,22 +2086,22 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	//后期小子夺旗
 	if (cMap[i][j] >= 'd')
 	{
-		int ff, difang = 0, xa, ya, zonghe = 0, jl, ui, uj, iaa, ibb, fi, opkk, opll[200][2], opf, fl22 = 0, fx, fens = 0;
-		for (xa = 0; xa < 12; xa++)
-			for (ya = 0; ya < 5; ya++)
+		int ff, difang = 0, zonghe = 0, jl, iaa, ibb, fi, opkk, opll[200][2], opf, fl22 = 0, fens = 0;
+		for (int xa = 0; xa < 12; xa++)
+			for (int ya = 0; ya < 5; ya++)
 			{
 				if (cMap[xa][ya] != '0')
 					zonghe++;
 				if (cMap[xa][ya] == 'X')
 					difang++;
 			}
-		for (ui = 0; ui < 12; ui++)
-			for (uj = 0; uj < 5; uj++)
+		for (int ui = 0; ui < 12; ui++)
+			for (int uj = 0; uj < 5; uj++)
 				if (cMap[ui][uj] == 'X')
 				{
 					fens = 0;
 					fi = cMap[i][j] - 'a';
-					for (fx = 0; fx <= fi; fx++)
+					for (int fx = 0; fx <= fi; fx++)
 						fens = fens + Judge(ui, uj, fx, probabilityTable);
 					if (fens > 6000)
 						opf = Oppnextmove(ui, uj, cMap, opll); //敌方下一步模拟
@@ -2402,6 +2484,12 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		if (i == 11 && j == 2 && i1 == 10 && j1 == 2)
 			teshu = teshu + 50000;
 
+	//*************
+	if (cMap[i][j] == 'i')
+	{
+		teshu += flexibilityOfSapper(i, j, i1, j1, cMap, probabilityTable);
+	}
+
 	fclose(fp);
 	weixief = ThreatScore(i, j, i1, j1, probabilityTable, cMap) / 10;
 	qipan = MyScore[i1][j1] - MyScore[i][j];
@@ -2537,7 +2625,7 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 		{
 			if (IsMyMovingChess(cMap, i, j) && !IsBaseCamp(i, j))  //己方不在大本营的可移动棋子
 			{
-				//工兵形棋
+				//工兵行棋
 				if (cMap[i][j] == 'i' && IsRailway(i, j))
 				{
 					iSaMove[0][0] = i;
