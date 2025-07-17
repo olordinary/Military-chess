@@ -2423,7 +2423,7 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 	int allmove[200][4], iSaMove[40][2];
 	int i, j, num, num1, i1, j1, k = 0;
 	char cmap[12][5];
-	int score1, score = -10000;
+	int score1, score = -100000;
 	if (1)
 	{
 		//我方子在敌方军旗旁边
