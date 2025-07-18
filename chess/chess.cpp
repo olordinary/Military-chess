@@ -1180,7 +1180,13 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		//kc:敌方工兵大概率在(10,0)并且我方地雷在(11,0)
 		//kc:疑问：这里没有明确i1，j1等于几，即没有明确增加下一步具体往哪里走的特殊分，也就是不管下一步去哪，在这种情况下都加分，但是这样也解决不了这个问题啊？？能实质保护到军旗吗？是否合理？
 		if (cMap[10][0] == 'X' && cMap[11][0] == 'j' && Judge(10, 0, 8, probabilityTable) > 6000)
-			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		{
+			if (i1 == 10 && j1 == 0)
+			{
+				teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+			}
+		}
+			
 	}
 	if (cMap[11][3] == 'l')
 	{
@@ -1188,8 +1194,15 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 		if (cMap[10][4] == 'X' && cMap[11][4] == '0' && i1 == 10 && j1 == 4)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
-		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)	
-			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)
+		{
+			if (i1 == 10 && j1 == 4)
+			{
+				teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+			}//kc：这里8代表是工兵吗？这个Judge函数的具体用法是？这一步的保护策略是什么，地方的工兵在我方地雷前面了，我们要干什么?
+			//我在2025年7.18日把寇灿写的这个注释问题改了，改的有问题记得找他，他联系不到的话就是我儿
+		}
+			
 	}
 	//kc：疑问：地图中间，大本营相邻的位置(10,2)不用讨论吗？这个位置是否需要添加保护策略？？
 	int step0 = 0;
@@ -1205,6 +1218,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			for (j1 = 0; j1 < 5; j1++)
 				teshu = teshu - 500;
 	}
+
 	evaluateBombStrategy(cMap, i1, j1, probabilityTable, teshu);//炸弹评估
 	
 	//kc：疑问：下面这两段代码时在对(10,0)和(10,4)两个位置做战略防御，但是细节却有所不同，有什么说法吗？？
