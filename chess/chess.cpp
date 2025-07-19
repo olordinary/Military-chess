@@ -383,6 +383,10 @@ int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 	return k;
 }
 //己方某个位置的棋子的下一步行棋的所有位置  工兵行棋特殊需要单独考虑
+//kc：i,j为当前位置，i1,j1为下一步的位置
+//kc：allmove[200][2]记录所有允许移动到的位置的坐标
+//kc：k记录允许的下一步行棋的情况总数
+
 int Mynextmove(int i, int j, char cMap[12][5], int allmove[200][2])
 {
 	int k = 0, i1, j1, num = 0, num1, gongbingAllMove[40][2];
@@ -937,6 +941,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	// 1. 司令碰子回营
 	if (cMap[i][j] == 'a') {
 		if (i == 6 && j == 4) {
+			//kc：疑问：这个huang1变量是啥意思？？是不是表示司令上一步在(6,4)位置发生碰子
 			if ((huang1 == 1 && i1 == 7 && j1 == 3) || (mchess[1] != 'b' && i1 == 7 && j1 == 3 && cMap[6][2] == 'X'))
 				teshu += 100000;
 			else
@@ -944,6 +949,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		}
 	}
 	// 对方强攻，吃子，司令回1营
+	//kc：疑问：此处只有当敌方棋子为未知的时候才会主动进攻，如果已经明确知道敌方棋子是啥的时候会不会反而不进攻了，要不要改成isOppChess或者把'A'~'X'这个范围
 	if (cMap[6][2] == 'X' && cMap[7][3] == 'a' && mchess[1] != 'b') {
 		if (i == 7 && j == 3 && i1 == 6 && j1 == 2) {
 			teshu += 10000;
@@ -1096,6 +1102,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			for (j1 = 0; j1 < 5; j1++)
 				teshu = teshu - 500;
 	}
+	//kc:疑问：这个位置是否需要添加一个前提条件，如cMap[i][j]=='k',否则不管是什么棋子，都会根据炸弹评估的内容修改特殊分
 	evaluateBombStrategy(cMap, i1, j1, probabilityTable, teshu);//炸弹评估
 	
 	//kc：疑问：下面这两段代码时在对(10,0)和(10,4)两个位置做战略防御，但是细节却有所不同，有什么说法吗？？
@@ -1135,6 +1142,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		}
 
 	}
+
 	if ((cMap[10][0] == 'a' && cMap[11][0] == '0' && i1 == 11)||(j1 == 0 && cMap[11][0] == '0'))
 		teshu = teshu - 8000;
 	if ((cMap[10][4] == 'b' && cMap[11][4] == '0' && i1 == 11)||(j1 == 4 && cMap[11][0] == '0'))
