@@ -506,7 +506,7 @@ void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutM
 	*iStep = cInMessage[13] - '0';
 	*iStep = *iStep * 10 + (cInMessage[14] - '0');
 	if (*iFirst == 0)	//	a司令,b军长,c师长,d旅长,e团长,f营长,g连长,h排长,i工兵,j地雷k炸弹,l军旗
-		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //先手 地雷包围军旗cighfeidakbgkhcfjgjedljhi
+		strcpy(cOutMessage, "ARRAY fhgicdiegbkachkejgjfihjld"); //先手 地雷包围军旗cighfeidakbgkhcfjgjedljhi
 	else
 	{
 		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //后手  cehiakbcdikegfgjjdifhhglj:强攻击
