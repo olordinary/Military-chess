@@ -5,6 +5,10 @@
 /*	A司令,B军长,C师长,D旅长,E团长,F营长,G连长,H排长,I工兵,J地雷K炸弹,L军旗	*/
 /*	X未知对方棋子,0空棋位													*/
 /* ************************************************************************ */
+
+#include<vector>
+#include<queue>
+using std::queue;
 #include"chess.h"
 extern int step;
 int huang1 = 0;
@@ -670,21 +674,44 @@ int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	int step0 = 0;
 	//kc：疑问：step0的作用是什么？？
 	int score = 0;
+	//kc：下面的算法讨论了在轨道中左中测的情况，没有考虑右中测的情况，这两边应该一样吧？？
+	int remain_enemy = 0;
+	int remain = 0;
 	
-	if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
-		if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
-			score += 100000;
-			step0++;
+	for (int e1 = 0;e1 < 12;++e1)
+	{
+		for (int e2 = 0;e2 < 5;++e2)
+		{
+			if (cMap[e1][e2] >='a'&&cMap[e1][e2]<='l')
+			{
+				remain++;
+			}
+			if (cMap[e1][e2] == 'X'||cMap[e1][e2]=='L')
+			{
+				remain_enemy++;
+			}
 		}
 	}
-	if (IsMyChess(cMap, 5, 2) == 1) {
-		if (IsOppChess(cMap, 5, 1) == 1 && i1 == 5 && j1 == 1) {
-			score += 50000;
+	
+	//避免后期还试图发动铁道进攻策略，影响军旗保护的情况（司令死守一营）
+	if (remain + remain_enemy < 25)
+	{
+		if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
+			if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
+				score += 100000;
+				step0++;
+			}
 		}
-	}
-	if (IsMyChess(cMap, 5, 1) == 1) {
-		if (IsOppChess(cMap, 5, 0) == 1 && i1 == 5 && j1 == 0) {
-			score += 50000;
+		if (IsMyChess(cMap, 5, 2) == 1) {
+			if (IsOppChess(cMap, 5, 1) == 1 && i1 == 5 && j1 == 1) {
+				score += 50000;
+			}
+		}
+
+		if (IsMyChess(cMap, 5, 1) == 1) {
+			if (IsOppChess(cMap, 5, 0) == 1 && i1 == 5 && j1 == 0) {
+				score += 50000;
+			}
 		}
 	}
 	teshu += score;
@@ -914,23 +941,25 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 			}
 		}
 	}
-	//kc:军旗保护机制：当敌方可能占据重要战略位置的时候(（8,1）到（9，1）),全局惩罚，迫使程序优先防御
-	for (i = 0; i < 11; i++) {
-		for (j = 0; j < 4; j++) {
-			k = Oppnextmove(i, j, cMap, allmove2);
-			for (k1 = 0; k1 < k; k1++) {
-				if (allmove2[k1][0] == 9 && allmove2[k1][1] == 1 && i == 8 && j == 1) {
-					if (IsMyChess(cMap, 9, 1) == 1) {
-						for (int i1 = 0; i1 < 11; i1++) {
-							for (int j1 = 0; j1 < 5; j1++) {
-								teshu -= 3000;
-							}
-						}
-					}
-				}
-			}
-		}
-	}
+
+	//暂定无用
+
+	//for (i = 0; i < 11; i++) {
+	//	for (j = 0; j < 4; j++) {
+	//		k = Oppnextmove(i, j, cMap, allmove2);
+	//		for (k1 = 0; k1 < k; k1++) {
+	//			if (allmove2[k1][0] == 9 && allmove2[k1][1] == 1 && i == 8 && j == 1) {
+	//				if (IsMyChess(cMap, 9, 1) == 1) {
+	//					for (int i1 = 0; i1 < 11; i1++) {
+	//						for (int j1 = 0; j1 < 5; j1++) {
+	//							teshu -= 3000;
+	//						}
+	//					}
+	//				}
+	//			}
+	//		}
+	//	}
+	//}
 
 	return 0;
 }
@@ -992,9 +1021,12 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 				teshu += 8000;
 	}
 	// 不允许其他棋子占据行营
-	if (cMap[6][4] == 'a' || cMap[7][3] == 'a' || cMap[8][2] == 'a') {
-		if ((i1 == 7 && j1 == 3) || (i1 == 8 && j1 == 2) || (i1 == 9 && j1 == 3))
-			teshu -= 8000;
+	if (cMap[i][j] != 'a')
+	{
+		if (cMap[6][4] == 'a' || cMap[7][3] == 'a' || cMap[8][2] == 'a') {
+			if ((i1 == 7 && j1 == 3) || (i1 == 8 && j1 == 2) || (i1 == 9 && j1 == 3))
+				teshu -= 8000;
+		}
 	}
 	if (IsMyChess(cMap, 9, 3) == 1 && i1 == 8 && j1 == 2)
 		teshu = teshu - 500;
@@ -1020,6 +1052,83 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	}
 	return 0; 
 }
+
+//*****************************
+int RailwayDistance(int sx, int sy, int tx, int ty, char cMap[12][5]) {
+	bool visited[12][5] = { 0 };
+	queue<pair<int, int>> q;
+	q.push({ sx, sy });
+	visited[sx][sy] = true;
+	int dist = 0;
+	int dx[4] = { -1,1,0,0 }, dy[4] = { 0,0,-1,1 };
+	while (!q.empty()) {
+		int sz = q.size();
+		while (sz--) {
+            // Replace the problematic line with the following code  
+            auto front = q.front();  
+            int x = front.first;  
+            int y = front.second;
+			q.pop();
+			if (x == tx && y == ty) return dist;
+			for (int d = 0; d < 4; d++) {
+				int nx = x + dx[d], ny = y + dy[d];
+				if (nx >= 0 && nx < 12 && ny >= 0 && ny < 5 &&
+					!visited[nx][ny] && IsRailway(nx, ny) &&
+					(cMap[nx][ny] == '0' || cMap[nx][ny] == 'j' || cMap[nx][ny] == 'X')) {
+					visited[nx][ny] = true;
+					q.push({ nx, ny });
+				}
+			}
+		}
+		dist++;
+	}
+	return 100; // 不可达
+}
+
+//*****************************
+int flexibilityOfSapper(int i, int j, int i1, int j1,char cMap[12][5], int probabilityTable[25][14])
+{
+	int score = 0;
+	// 1. 铁路突进加分
+	int minDistToCamp = 100, minDistToMine = 100;
+	for (int x = 0; x < 12; x++) {
+		for (int y = 0; y < 5; y++) {
+			// 敌方大本营
+			if (IsBaseCamp(x, y) && cMap[x][y] != '0') {
+				int dist = RailwayDistance(i, j, x, y, cMap); // 你需要实现这个函数
+				if (dist < minDistToCamp) minDistToCamp = dist;
+			}
+			// 敌方地雷
+			if (cMap[x][y] == 'j' || (cMap[x][y] == 'X' && Judge(x, y, 9, probabilityTable) > 8000)) {
+				int dist = RailwayDistance(i, j, x, y, cMap);
+				if (dist < minDistToMine) minDistToMine = dist;
+			}
+		}
+	}
+	if (minDistToCamp < 5) score += (10 - minDistToCamp) * 500;
+	if (minDistToMine < 5) score += (10 - minDistToMine) * 1000;
+
+	// 2. 排雷加分
+	int dx[8] = { -1,1,0,0,-1,-1,1,1 }, dy[8] = { 0,0,-1,1,-1,1,-1,1 };
+	for (int d = 0; d < 8; d++) {
+		int ni = i + dx[d], nj = j + dy[d];
+		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 &&
+			(cMap[ni][nj] == 'j' || (cMap[ni][nj] == 'X' && Judge(ni, nj, 9, probabilityTable) > 8000))) {
+			score += 3000;
+		}
+	}
+
+	// 3. 残局保留加分
+	if (NumChess(cMap) < 6) score += 2000;
+
+	// 4. 威胁区域加分
+	int enemyDensity = evaluateEnemyDensity(i, j, cMap);
+	if (enemyDensity >= 2) score += enemyDensity * 300;
+
+	return score;
+}
+
+
 
 //移动的总体分数
 //kc：评估所有可行路径中的最优路径
@@ -1077,7 +1186,13 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		//kc:敌方工兵大概率在(10,0)并且我方地雷在(11,0)
 		//kc:疑问：这里没有明确i1，j1等于几，即没有明确增加下一步具体往哪里走的特殊分，也就是不管下一步去哪，在这种情况下都加分，但是这样也解决不了这个问题啊？？能实质保护到军旗吗？是否合理？
 		if (cMap[10][0] == 'X' && cMap[11][0] == 'j' && Judge(10, 0, 8, probabilityTable) > 6000)
-			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		{
+			if (i1 == 10 && j1 == 0)
+			{
+				teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+			}
+		}
+			
 	}
 	if (cMap[11][3] == 'l')
 	{
@@ -1085,8 +1200,15 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
 		if (cMap[10][4] == 'X' && cMap[11][4] == '0' && i1 == 10 && j1 == 4)
 			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
-		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)	
-			teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+		if (cMap[10][4] == 'X' && cMap[11][4] == 'j' && Judge(10, 4, 8, probabilityTable) > 6000)
+		{
+			if (i1 == 10 && j1 == 4)
+			{
+				teshu = teshu + (13 - (cMap[i][j] - 'a')) * 500;
+			}//kc：这里8代表是工兵吗？这个Judge函数的具体用法是？这一步的保护策略是什么，地方的工兵在我方地雷前面了，我们要干什么?
+			//我在2025年7.18日把寇灿写的这个注释问题改了，改的有问题记得找他，他联系不到的话就是我儿
+		}
+			
 	}
 	//kc：疑问：地图中间，大本营相邻的位置(10,2)不用讨论吗？这个位置是否需要添加保护策略？？
 	int step0 = 0;
@@ -1107,11 +1229,16 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	
 	//kc：疑问：下面这两段代码时在对(10,0)和(10,4)两个位置做战略防御，但是细节却有所不同，有什么说法吗？？
 	if (IsOppChess(cMap, 10, 0) == 1 && cMap[11][0] == '0' && IsMyChess(cMap, 9, 1) == 1 && i1 == 10 && j1 == 0)
-		teshu = teshu + 3500;
+	{
+		for (i = 1; i < 10; i++)
+			if (IsOppChess(cMap, i, 4) && Judge(i, 4, 10, probabilityTable) < 3000)
+				teshu = teshu + 3500;
+	}
+		
 	if (IsOppChess(cMap, 10, 4) == 1 && cMap[11][4] == '0' && IsMyChess(cMap, 9, 3) == 1 && i1 == 10 && j1 == 4)
 	{
 		for (i = 1; i < 10; i++)
-			if (IsOppChess(cMap, i, 4) == 1 && Judge(i, 4, 10, probabilityTable) < 3000)
+			if (IsOppChess(cMap, i, 4) && Judge(i, 4, 10, probabilityTable) < 3000)
 				teshu = teshu + 3500;
 	}
 	//敌方军旗暴露的进攻  
@@ -1698,6 +1825,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		if (NumChess(cMap) < 8 && NumOppChess(cMap) < 8)
 			if (cMap[i][j] == 'k')
 				sanyif = sanyif + 20000;
+		if (Ina_step[1] > 28)
 		score1 = sanyif + teshu;
 	}
 	if (Ina_step[0] == 1 && Ina_step[1] > 12) //敌方的三十一步进行躲闪
@@ -2012,23 +2140,23 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	//后期小子夺旗
 	if (cMap[i][j] >= 'd')
 	{
-		int ff, difang = 0, xa, ya, zonghe = 0, jl, ui, uj, iaa, ibb, fi, opkk, opll[200][2], opf, fl22 = 0, fx, fens = 0;
-		for (xa = 0; xa < 12; xa++)
-			for (ya = 0; ya < 5; ya++)
+		int ff, enemy_num = 0, total_num = 0, jl, iaa, ibb, fi, opkk, opll[200][2], opf, fl22 = 0, fens = 0;
+		for (int xa = 0; xa < 12; xa++)
+			for (int ya = 0; ya < 5; ya++)
 			{
 				if (cMap[xa][ya] != '0')
-					zonghe++;
+					total_num++;
 				if (cMap[xa][ya] == 'X')
-					difang++;
+					enemy_num++;
 			}
-		for (ui = 0; ui < 12; ui++)
-			for (uj = 0; uj < 5; uj++)
+		for (int ui = 0; ui < 12; ui++)
+			for (int uj = 0; uj < 5; uj++)
 				if (cMap[ui][uj] == 'X')
 				{
 					fens = 0;
 					fi = cMap[i][j] - 'a';
-					for (fx = 0; fx <= fi; fx++)
-						fens = fens + Judge(ui, uj, fx, probabilityTable);
+					for (int fx = 0; fx <= fi; fx++)
+						fens = fens + Judge(ui, uj, fx, probabilityTable);//此位置上敌方大于等于我方拿来参与夺旗的棋子的概率
 					if (fens > 6000)
 						opf = Oppnextmove(ui, uj, cMap, opll); //敌方下一步模拟
 					for (opkk = 0; opkk < opf; opkk++)
@@ -2040,7 +2168,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 				}
 		if (fl22 == 0)
 		{
-			if (zonghe <= 40 && difang <= 20 && cMap[i][j] >= 'c')
+			if (total_num <= 40 && enemy_num <= 20 && cMap[i][j] >= 'c')
 			{
 				if (cMap[0][1] == 'L')
 				{
@@ -2410,6 +2538,12 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		if (i == 11 && j == 2 && i1 == 10 && j1 == 2)
 			teshu = teshu + 50000;
 
+	//*************
+	if (cMap[i][j] == 'i')
+	{
+		teshu += flexibilityOfSapper(i, j, i1, j1, cMap, probabilityTable);
+	}
+
 	fclose(fp);
 	weixief = ThreatScore(i, j, i1, j1, probabilityTable, cMap) / 10;
 	qipan = MyScore[i1][j1] - MyScore[i][j];
@@ -2431,7 +2565,7 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 	int allmove[200][4], iSaMove[40][2];
 	int i, j, num, num1, i1, j1, k = 0;
 	char cmap[12][5];
-	int score1, score = -100000;
+	int score1, score = INT_MIN;
 	if (1)
 	{
 		//我方子在敌方军旗旁边
@@ -2545,7 +2679,7 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 		{
 			if (IsMyMovingChess(cMap, i, j) && !IsBaseCamp(i, j))  //己方不在大本营的可移动棋子
 			{
-				//工兵形棋
+				//工兵行棋
 				if (cMap[i][j] == 'i' && IsRailway(i, j))
 				{
 					iSaMove[0][0] = i;

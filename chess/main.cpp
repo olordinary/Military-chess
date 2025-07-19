@@ -66,6 +66,14 @@ int main()
 			FILE* fp;
 			fp = fopen("chess.txt", "a");
 			fprintf(fp, "%s%s\n", "发送指令:", cInMessage);
+			for (int i = 0;i < 25;++i)
+			{
+				for (int j = 0;j < 14;++j)
+				{
+					fprintf(fp, "%5d,", probabilityTable[i][j]);
+				}
+				fprintf(fp, "\n");
+			}
 			switch (cInMessage[0])
 			{
 
@@ -97,6 +105,8 @@ int main()
 		}
 		strcpy(cIn1, cInMessage);
 		//	cin.getline(cInMessage,200);	//获取来自裁判系统的指令"START" 或 "RESULT" 或 "GO" 或 "END"
+
+		
 
 		while (1) {
 			gets_s(cInMessage);
