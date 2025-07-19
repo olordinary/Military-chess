@@ -1158,7 +1158,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 	cmap[i1][j1] = cmap[i][j];
 	cmap[i][j] = '0';
-
+	FILE *fp1 = fopen("score.txt", "a");
 	//kc:此处锁定敌方的两个大本营，
 	//kc:当确定其中一个大本营是军旗的概率为0时，就可以确定另一个大本营一定是军旗（军旗必须放在大本营中）
 	if (probabilityTable[1][11] == 0)
@@ -2559,6 +2559,10 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	score += AttackFor31(cMap, i, j, i1, j1);
 	score += isLineFormation(i,j,i1,j1,cmap);
 	score += isEncirclement(i, j, i1, j1, cmap);
+	fprintf(fp1, "棋子:%c\n", cMap[i][j]);
+	fprintf(fp1, "i:%d,j:%d,i1:%d,j1:%d\n",i,j,i1,j1);
+	fprintf(fp1, "score:%d\n", score);
+	fclose(fp1);
 	return score;
 }
 //kc:做最终判断的决策：
