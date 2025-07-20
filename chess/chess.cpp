@@ -970,7 +970,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	// 1. 司令碰子回营
 	if (cMap[i][j] == 'a') {
 		if (i == 6 && j == 4) {
-			//kc：疑问：这个huang1变量是啥意思？？是不是表示司令上一步在(6,4)位置发生碰子
+			//kc：huang1变量表示司令上一步在(6,4)位置发生碰子
 			if ((huang1 == 1 && i1 == 7 && j1 == 3) || (mchess[1] != 'b' && i1 == 7 && j1 == 3 && cMap[6][2] == 'X'))
 				teshu += 100000;
 			else
@@ -1224,10 +1224,9 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			for (j1 = 0; j1 < 5; j1++)
 				teshu = teshu - 500;
 	}
-	//kc:疑问：这个位置是否需要添加一个前提条件，如cMap[i][j]=='k',否则不管是什么棋子，都会根据炸弹评估的内容修改特殊分
+	//kc:此处不需要添加一个前提条件，如cMap[i][j]=='k',操作，在函数内部有明确当前棋子为k的判断条件
 	evaluateBombStrategy(cMap, i1, j1, probabilityTable, teshu);//炸弹评估
 	
-	//kc：疑问：下面这两段代码时在对(10,0)和(10,4)两个位置做战略防御，但是细节却有所不同，有什么说法吗？？
 	if (IsOppChess(cMap, 10, 0) == 1 && cMap[11][0] == '0' && IsMyChess(cMap, 9, 1) == 1 && i1 == 10 && j1 == 0)
 	{
 		for (i = 1; i < 10; i++)
