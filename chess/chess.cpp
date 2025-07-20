@@ -101,17 +101,23 @@ void processRailMove(int i, int j, char cMap[12][5], int allmove[200][2], int* k
 				(*k)++;
 			}
 
-			else if ((cMap[i1][j] >= 'A' && cMap[i1][j] <= 'X') && player == 'E') { // 敌方棋子
-				allmove[*k][0] = i1;
-				allmove[*k][1] = j;
-				(*k)++;
+			else if ((cMap[i1][j] >= 'A' && cMap[i1][j] <= 'X')) { // 敌方棋子
+				if (player == 'M')//我方棋子遇到敌方棋子
+				{
+					allmove[*k][0] = i1;
+					allmove[*k][1] = j;
+					(*k)++;
+				}
 				break;
 			}
 			//kc：此位置有我方棋子时不能移动到此位置吧，这里算法是不是有问题？？
-			else if ((cMap[i1][j] >= 'a' && cMap[i1][j] <= 'l') && player == 'M') { // 己方棋子
-				allmove[*k][0] = i1;
-				allmove[*k][1] = j;
-				(*k)++;
+			else if ((cMap[i1][j] >= 'a' && cMap[i1][j] <= 'l')) { // 己方棋子
+				if (player == 'E')
+				{
+					allmove[*k][0] = i1;
+					allmove[*k][1] = j;
+					(*k)++;
+				}
 				break;
 			}
 			else {
@@ -1034,11 +1040,15 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		teshu += 4000;
 	// 针对司令死亡后炸弹进入中间行营造成军长无法有效回去的特殊判断
 	if (mchess[0] != 'a') {
+		
 		if (cMap[7][1] == 'k' && IsMyChess(cMap, 7, 1) == 1 && i1 == 8 && j1 == 2)
-			teshu -= 3000;
+				teshu -= 3000;
 		if (cMap[7][3] == 'k' && IsMyChess(cMap, 7, 3) == 1 && i1 == 8 && j1 == 2)
-			teshu -= 3000;
+				teshu -= 3000;
+
+		//右防御
 		if (mchess[0] == 'b' && cMap[9][3] != 'b')
+		{
 			if (cMap[8][2] == 'k') {
 				if (cMap[8][1] == '0') {
 					if (IsMyChess(cMap, 8, 2) == 1 && i1 == 8 && j1 == 1)
@@ -1049,6 +1059,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 						teshu += 3500;
 				}
 			}
+		}
 	}
 	return 0; 
 }
@@ -1095,7 +1106,7 @@ int flexibilityOfSapper(int i, int j, int i1, int j1,char cMap[12][5], int proba
 		for (int y = 0; y < 5; y++) {
 			// 敌方大本营
 			if (IsBaseCamp(x, y) && cMap[x][y] != '0') {
-				int dist = RailwayDistance(i, j, x, y, cMap); // 你需要实现这个函数
+				int dist = RailwayDistance(i, j, x, y, cMap); 
 				if (dist < minDistToCamp) minDistToCamp = dist;
 			}
 			// 敌方地雷
@@ -1153,7 +1164,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 	cmap[i1][j1] = cmap[i][j];
 	cmap[i][j] = '0';
-
+	FILE *fp1 = fopen("score.txt", "a");
 	//kc:此处锁定敌方的两个大本营，
 	//kc:当确定其中一个大本营是军旗的概率为0时，就可以确定另一个大本营一定是军旗（军旗必须放在大本营中）
 	if (probabilityTable[1][11] == 0)
@@ -2554,6 +2565,10 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	score += AttackFor31(cMap, i, j, i1, j1);
 	score += isLineFormation(i,j,i1,j1,cmap);
 	score += isEncirclement(i, j, i1, j1, cmap);
+	fprintf(fp1, "棋子:%c\n", cMap[i][j]);
+	fprintf(fp1, "i:%d,j:%d,i1:%d,j1:%d\n",i,j,i1,j1);
+	fprintf(fp1, "score:%d\n", score);
+	fclose(fp1);
 	return score;
 }
 //kc:做最终判断的决策：
