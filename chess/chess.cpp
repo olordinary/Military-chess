@@ -595,6 +595,7 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 {
 	int i = 10, j,k, Score = 10000000;
 	char ChessRank[25];
+	//修改于2025.7.21
 	if (cMap[11][1] == 'l')
 	{
 		j = 1;
@@ -669,99 +670,99 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
 			}
 		}
 	}
-	//else {
-	//	//对关键位置进行棋力判断，看是否需要进行回防
-	//	MychessSort(cMap, ChessRanking);
-	//	//军旗在右边
-	//	int Rsum = 0;
-	//	if (cMap[11][3] == 'l')
-	//	{
-	//		for (int u = 8; u < 11; u++)
-	//		{
-	//			for (int v = 2; v < 5; v++)
-	//			{
-	//				if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
-	//					Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
-	//				if (cMap[u][v] == 'k')
-	//				{
-	//					if (u == 8 && (v == 0 || v == 2))
-	//					{
-	//						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
-	//					}
-	//					else {
-	//						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
-	//					}
+	else {
+		//对关键位置进行棋力判断，看是否需要进行回防
+		MychessSort(cMap, ChessRanking);
+		//军旗在右边
+		int Rsum = 0;
+		if (cMap[11][3] == 'l')
+		{
+			for (int u = 8; u < 11; u++)
+			{
+				for (int v = 2; v < 5; v++)
+				{
+					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
+						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
+					if (cMap[u][v] == 'k')
+					{
+						if (u == 8 && (v == 0 || v == 2))
+						{
+							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
+						}
+						else {
+							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
+						}
 
-	//				}
-	//			}
-	//		}
-	//		//需要回防
-	//		if (Rsum <= 4000)
-	//		{
-	//			if (i1 == 9 && j1 == 3)
-	//			{
-	//				Score += 6000;
-	//			}
-	//			if (i1 == 10 && (j1 == 2 || j1 == 4))
-	//			{
-	//				Score += 7500;
-	//			}
-	//			if (i1 == 10 && j1 == 3)
-	//			{
-	//				Score += 10000;
-	//			}
-	//			if ((i1 == 8 || i1 == 9) && j1 == 4)
-	//			{
-	//				Score += 5000;
-	//			}
-	//		}
-	//	}
-	//	
+					}
+				}
+			}
+			//需要回防
+			if (Rsum <= 4000)
+			{
+				if (i1 == 9 && j1 == 3)
+				{
+					Score += 6000;
+				}
+				if (i1 == 10 && (j1 == 2 || j1 == 4))
+				{
+					Score += 7500;
+				}
+				if (i1 == 10 && j1 == 3)
+				{
+					Score += 10000;
+				}
+				if ((i1 == 8 || i1 == 9) && j1 == 4)
+				{
+					Score += 5000;
+				}
+			}
+		}
+		
 
 
-	//	//军旗在左边
-	//	if (cMap[11][1] == 'l')
-	//	{
-	//		for (int u = 8; u < 11; u++)
-	//		{
-	//			for (int v = 0; v < 3; v++)
-	//			{
-	//				if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
-	//					Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
-	//				if (cMap[u][v] == 'k')
-	//				{
-	//					if (u == 8 && (v == 4 || v == 2))
-	//					{
-	//						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
-	//					}
-	//					else {
-	//						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
-	//					}
-	//				}
-	//			}
-	//		}
-	//		if (Rsum <= 4000)
-	//		{
-	//			if (i1 == 9 && j1 == 1)
-	//			{
-	//				Score += 6000;
-	//			}
-	//			if (i1 == 10 && (j1 == 0 || j1 == 2))
-	//			{
-	//				Score += 7500;
-	//			}
-	//			if (i1 == 10 && j1 == 1)
-	//			{
-	//				Score += 10000;
-	//			}
-	//			if ((i1 == 8 || i1 == 9) && j1 == 0)
-	//			{
-	//				Score += 5000;
-	//			}
+		//军旗在左边
+		if (cMap[11][1] == 'l')
+		{
+			for (int u = 8; u < 11; u++)
+			{
+				for (int v = 0; v < 3; v++)
+				{
+					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
+						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
+					if (cMap[u][v] == 'k')
+					{
+						if (u == 8 && (v == 4 || v == 2))
+						{
+							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
+						}
+						else {
+							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
+						}
+					}
+				}
+			}
+			if (Rsum <= 4000)
+			{
+				if (i1 == 9 && j1 == 1)
+				{
+					Score += 6000;
+				}
+				if (i1 == 10 && (j1 == 0 || j1 == 2))
+				{
+					Score += 7500;
+				}
+				if (i1 == 10 && j1 == 1)
+				{
+					Score += 10000;
+				}
+				if ((i1 == 8 || i1 == 9) && j1 == 0)
+				{
+					Score += 5000;
+				}
 
-	//		}
-	//	}
-	//}
+			}
+		}
+	}
 	return 0;
 }
 //31步判负 迫于31步的主动攻击
@@ -1410,6 +1411,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 	
 	 //攻击军旗
+	//修改于2025.7.21
 	 if (NumOppChess(cMap) <= 10)
 	{
 		if (cMap[0][1] == 'L')
@@ -1451,7 +1453,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	{
 		if (cMap[i1][j1] == '0' && i1 == 0 && (j1 == 4 || j1 == 2))
 			teshu += 5000;//走下边要比走铁轨有优势
-		else if (i1 == 1 && j1 == 3)
+		else if (i1 == 1 && j1 == 3)//修改于2025.7.20
 			teshu += 3500;//如果下边有子走右边
 		else if (cMap[0][3] == 'L' && j1 == 4)
 			teshu += 2500;//靠近铁轨
@@ -1504,7 +1506,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 
 	}
 	//攻打敌方军旗
-	//敌方军旗暴露的进攻  
+	//敌方军旗暴露的进攻  修改于2025.7.21
 	if (NumOppChess(cMap) <= 10)
 	{
 		if (cMap[0][1] == 'L')
@@ -1542,46 +1544,49 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (cMap[11][1] == 'l')
 			{
 				if (cMap[10][2] == mchess[0] || cMap[10][1] == mchess[0] || cMap[10][0] == mchess[0] || cMap[9][2] == mchess[0] || cMap[9][1] == mchess[0] || cMap[9][0] == mchess[0] || cMap[8][0] == mchess[0] || cMap[8][1] == mchess[0])
-					flag2 = 1;		//判断己方棋子是否在可以保护军棋的位置 
-				if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 5000;
-				else if (i1 == 10 && j1 == 1 && cMap[i1][j1] == 'X')
-					teshu = teshu + 15000;
-				else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 0 && cMap[i1][j1] == 'X')
+					flag2 = 1;		//判断己方棋子是否在可以保护军棋的位置//修改于2025.7.21
+				if (flag2 == 1)
 				{
-					for (k1 = i1 - 1; k1 >= 1; k1--)
-					{
-						if (cMap[k1][j1] == '0')
-							continue;
-						else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
-						{
-							flag = 1;
-							break;
-						}
-						else
-							break;
-					}
-					if (flag == 1)
-						teshu = teshu - 5000;
-					else
-						teshu = teshu + 2000;
-					if (cMap[10][0] == 'X')
+					if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
 						teshu = teshu + 5000;
+					else if (i1 == 10 && j1 == 1 && cMap[i1][j1] == 'X')
+						teshu = teshu + 15000;
+					else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 0 && cMap[i1][j1] == 'X')
+					{
+						for (k1 = i1 - 1; k1 >= 1; k1--)
+						{
+							if (cMap[k1][j1] == '0')
+								continue;
+							else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
+							{
+								flag = 1;
+								break;
+							}
+							else
+								break;
+						}
+						if (flag == 1)
+							teshu = teshu - 5000;
+						else
+							teshu = teshu + 2000;
+						if (cMap[10][0] == 'X')
+							teshu = teshu + 5000;
+					}
+					else if (i1 == 8 && j1 == 1 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else if (i1 == 9 && j1 == 1)
+						teshu = teshu + 3000;
+					else
+						teshu = teshu - 2000;
 				}
-				else if (i1 == 8 && j1 == 1 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else if (i1 == 9 && j1 == 1)
-					teshu = teshu + 3000;
-				else
-					teshu = teshu - 2000;
 			}
 			if (cMap[11][3] == 'l')
 			{
 				if (cMap[10][2] == mchess[0] || cMap[10][3] == mchess[0] || cMap[10][4] == mchess[0] || cMap[9][2] == mchess[0] || cMap[9][3] == mchess[0] || cMap[9][4] == mchess[0] || cMap[8][3] == mchess[0] || cMap[8][4] == mchess[0])
 					flag2 = 1;
-				if (flag2 == 1)//目前最大子在可保护军旗的位置
+				if (flag2 == 1)//目前最大子在可保护军旗的位置//修改于2025.7.21
 				{
 					if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
 						teshu = teshu + 5000;
@@ -1628,7 +1633,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			sanyi3 = false;
 			if (cMap[11][1] == 'l')
 			{
-
+				//修改于2025.7.21
 				if (i1 == 10 && (j1 == 2 || j1 == 1 || j1 == 0))
 				{
 					teshu = teshu + 6000;
