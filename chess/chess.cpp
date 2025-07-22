@@ -641,7 +641,7 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 	return 0;
 }
 //守护两边
-int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
+int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int probabilityTable[25][14]) {
 	int i = 6, j, Score = 0;
 	char ChessRanking[25];
 
@@ -671,33 +671,38 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
 		}
 	}
 	else {
+		//动态改变棋盘分
+		SituationEvaluation(cMap, probabilityTable);
 		//对关键位置进行棋力判断，看是否需要进行回防
 		MychessSort(cMap, ChessRanking);
 		//军旗在右边
 		int Rsum = 0;
 		if (cMap[11][3] == 'l')
 		{
-			for (int u = 8; u < 11; u++)
+			// 添加敌方密度评估（动态调整阈值）
+			int enemyDensity = evaluateEnemyDensity(9, 3, cMap);  // 假设调用现有函数，评估右侧中心密度
+			int dynamicThreshold = 4000 + enemyDensity * 300;  // 动态阈值：敌方威胁越大，越易触发回防
+
+			for (int u = 6; u < 11; u++)  // 扩展到u=6~10，包括前线
 			{
 				for (int v = 2; v < 5; v++)
 				{
 					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
-						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
+						Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v];  // 修复：用cMap[u][v]计算价值
 					if (cMap[u][v] == 'k')
 					{
 						if (u == 8 && (v == 0 || v == 2))
 						{
-							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 3;  // 修复：用cMap[u][v]
 						}
 						else {
-							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 2;  // 修复：用cMap[u][v]
 						}
-
 					}
 				}
 			}
 			//需要回防
-			if (Rsum <= 4000)
+			if (Rsum <= dynamicThreshold)  // 使用动态阈值
 			{
 				if (i1 == 9 && j1 == 3)
 				{
@@ -717,31 +722,32 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
 				}
 			}
 		}
-		
-
-
 		//军旗在左边
 		if (cMap[11][1] == 'l')
 		{
-			for (int u = 8; u < 11; u++)
+			// 类似右侧，添加动态阈值
+			int enemyDensity = evaluateEnemyDensity(9, 1, cMap);  // 评估左侧中心密度
+			int dynamicThreshold = 4000 + enemyDensity * 300;
+
+			for (int u = 6; u < 11; u++)  // 扩展遍历
 			{
 				for (int v = 0; v < 3; v++)
 				{
 					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
-						Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v];
+						Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v];  // 修复价值计算
 					if (cMap[u][v] == 'k')
 					{
 						if (u == 8 && (v == 4 || v == 2))
 						{
-							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 3;
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 3;  // 修复
 						}
 						else {
-							Rsum += (13 - (cMap[i][j] - 'a')) * MyScore[u][v] * 2;
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 2;  // 修复
 						}
 					}
 				}
 			}
-			if (Rsum <= 4000)
+			if (Rsum <= dynamicThreshold)
 			{
 				if (i1 == 9 && j1 == 1)
 				{
@@ -763,7 +769,7 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
 			}
 		}
 	}
-	return 0;
+	return Score;  // 修复：返回计算后的Score
 }
 //31步判负 迫于31步的主动攻击
 int AttackFor31(char cMap[12][5], int i0, int j0, int i1, int j1)
@@ -821,7 +827,7 @@ int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	}
 	
 	//避免后期还试图发动铁道进攻策略，影响军旗保护的情况（司令死守一营）
-	if (remain + remain_enemy < 25)
+	if (remain + remain_enemy < 20)
 	{
 		if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
 			if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
@@ -1146,6 +1152,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 				teshu += 8000;
 	}
 	// 不允许其他棋子占据行营
+	//要移动的棋子不是司令
 	if (cMap[i][j] != 'a')
 	{
 		if (cMap[6][4] == 'a' || cMap[7][3] == 'a' || cMap[8][2] == 'a') {
@@ -1157,6 +1164,8 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		teshu = teshu - 500;
 	if (IsMyChess(cMap, 9, 3) == 1 && i1 == 10 && j1 == 2)
 		teshu += 4000;
+	
+
 	// 针对司令死亡后炸弹进入中间行营造成军长无法有效回去的特殊判断
 	if (mchess[0] != 'a') {
 		
@@ -2656,8 +2665,8 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	jweixief = SolveThreatScore(i1, j1, probabilityTable, cmap) / 10;
 	score = weixief + qipan + jweixief + sanyif + teshu;
 	score += DefendFlag(cMap, i, j, i1, j1,probabilityTable);
-	score += DefendSide('L',i, j, i1, j1, cMap);
-	score += DefendSide('R',i, j, i1, j1, cMap);
+	score += DefendSide('L',i, j, i1, j1, cMap, probabilityTable);
+	score += DefendSide('R',i, j, i1, j1, cMap, probabilityTable);
 	score += AttackFor31(cMap, i, j, i1, j1);
 	score += isLineFormation(i,j,i1,j1,cmap);
 	score += isEncirclement(i, j, i1, j1, cmap);
