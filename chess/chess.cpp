@@ -606,10 +606,11 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 		j = 3;
 		k = 4;
 	}
+	//判断敌方棋子在(10,0)(10,1)(10,3)(10,4)
 	if ((IsOppChess(cMap, i, j)) && i == i1 && j == j1 || (IsOppChess(cMap, i, 2) && i1 == i && j1 == 2)||(IsOppChess(cMap, i, k) && i1 == i && j1 == k))
 	{
 		MychessSort(cMap, ChessRank);
-
+		
 		int prob = -1;
 		int index = -1;
 		for (int pos= 0;pos < 11;++pos)
@@ -623,8 +624,7 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 		}
 
 		char enemy = 'a' + index;
-		
-		//加入了对于炸弹防守旗帜的特判
+		//让我方第一时间能够到达并且棋力比敌方棋子大的棋子上
 		for (int k = 0; k < NumChess(cMap); k++)
 		{
 			if (cMap[i0][j0] == ChessRank[k])
@@ -632,9 +632,10 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 				if (cMap[i0][j0]>=enemy)
 				return Score - k;
 			}
+			//加入了对于炸弹防守旗帜的特判
 			if (k == NumChess(cMap) - 1 && cMap[i0][j0] == 'k')
 			{
-				return Score;
+				return Score*10;
 			}
 		}
 	}
@@ -1772,7 +1773,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 			else if (cMap[i][j] == 'i')
 			{
-				if (FindDiLei(cMap, probabilityTable))//判断工兵是否需要挖雷，不需要则，进行。三十一步
+				if (FindDiLei(cMap, probabilityTable))//判断工兵是否需要挖雷，不需要则sanyif=0，需要则进行三十一步
 				{
 					sanyi1 = true;
 					sanyif = 40000;   
