@@ -1098,22 +1098,59 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 	return 0;
 }
 // 评估司令的战术价值并调整得分
-int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu) {
+int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
 	char mchess[25];
 	MychessSort(cMap, mchess);
 	// 1. 司令碰子回营
+	// 扩展位置数组，包括(8,4)
+	bool isLeftFlag = (cMap[11][1] == 'l');
+	int camps[][2] = {
+		{7, isLeftFlag ? 1 : 3},  // 1营
+		{8, 2},                    // 2营
+		{9, isLeftFlag ? 1 : 3},  // 3营
+		{8, isLeftFlag ? 0 : 4},  // 新：(8,4)试探起点
+		{10, isLeftFlag ? 1 : 3}, // 护旗
+		{6, isLeftFlag ? 0 : 4},  // 侧翼
+		{5, 2}                     // 中路
+	};
+	int numCamps = sizeof(camps) / sizeof(camps[0]);
+	int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+
+
+	//司令回营的更改
 	if (cMap[i][j] == 'a') {
-		if (i == 6 && j == 4) {
-			if ((huang1 == 1 && i1 == 7 && j1 == 3) || (mchess[1] != 'b' && i1 == 7 && j1 == 3 && cMap[6][2] == 'X'))
-				teshu += 100000;
-			else
-				teshu -= 100000;
+		//鼓励司令下一步回行营的走法
+		for (int c = 0; c < numCamps; c++) {
+			int ci = camps[c][0], cj = camps[c][1];
+			if (i1 == ci && j1 == cj) {
+				int baseScore = 8000 + (c * 1000);
+				int probSafe = 10000 - Judge(ci, cj, 10, probabilityTable);
+				teshu += baseScore + threat + probSafe / 10;
+				if (huang1 == 1 || mchess[1] != 'b' || NumChess(cMap) <= 19) teshu += 2000;
+			}
+		}
+
+		bool isCamp = false;
+		for (int c = 0; c < numCamps; c++) 
+			if (i1 == camps[c][0] && j1 == camps[c][1]) 
+				isCamp = true;
+
+		//惩罚下一步不在行营的走法
+		if (!isCamp && threat > 5000) 
+			teshu -= 6000;
+
+		// 新：从(8,4)鼓励试探
+		if (i == 8 && j == (isLeftFlag ? 0 : 4) && threat < 3000 && i1 < 8) {
+			teshu += 5000;
+			if (cMap[i1][j1] == 'X' && Judge(i1, j1, 10, probabilityTable) < 3000) teshu += 2000;  // 低炸弹机会
 		}
 	}
+
 	// 对方强攻，吃子，司令回1营
-	if (cMap[6][2] == 'X' && cMap[7][3] == 'a' && mchess[1] != 'b') {
-		if (i == 7 && j == 3 && i1 == 6 && j1 == 2) {
-			teshu += 10000;
+	// 其他原逻辑（强攻、炸弹协助等）
+	if (cMap[6][2] == 'X' && Judge(6, 2, 0, probabilityTable) > 5000) {
+		if (i == camps[0][0] && j == camps[0][1] && (i1 == 6 && j1 == 2 || i1 == 7 && j1 == 2)) {
+			teshu += 8000 + threat;
 			huang2 = 1;
 		}
 	}
@@ -1191,6 +1228,51 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		}
 	}
 	return 0; 
+}
+
+// 师长、炸弹、旅长的协同攻击策略
+int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
+	// 移除下一步模拟，聚焦当前移动评估
+	// 炸弹跟随师长：检查当前移动后是否靠近师长当前位置
+	if (cMap[i][j] == 'k') {
+		for (int dx = 0; dx < 12; dx++)
+			for (int dy = 0; dy < 5; dy++)
+				if (cMap[dx][dy] == 'c') {
+					int dist = abs(i1 - dx) + abs(j1 - dy);
+					if (dist <= 2 && cMap[i1][j1] == '0')
+						teshu += 2000;  // 当前移动接近师长加分
+				}
+	}
+	// 师长高风险移动时鼓励炸弹支持：如果师长移动到高威胁，检查是否有炸弹附近
+	if (cMap[i][j] == 'c' && cMap[i1][j1] == 'X' && ThreatScore(i, j, i1, j1, probabilityTable, cMap) < -3000) {
+		bool hasBombNearby = false;
+		int dx[] = { -1,1,0,0 };
+		int dy[] = { 0,0,-1,1 };
+		for (int d = 0; d < 4; d++) {
+			int ni = i1 + dx[d], nj = j1 + dy[d];
+			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && cMap[ni][nj] == 'k')
+				hasBombNearby = true;
+		}
+		if (hasBombNearby) teshu += 3000;  // 当前局面有炸弹支持加分
+	}
+	// 师长对死时旅长补位：检查当前移动后，旅长是否能覆盖原位（简化位置检查）
+	if (cMap[i][j] == 'c' && cMap[i1][j1] == 'X' && ThreatScore(i, j, i1, j1, probabilityTable, cMap) == 0) {
+		bool hasBrigadeSupport = false;
+		for (int dx = 0; dx < 12; dx++)
+			for (int dy = 0; dy < 5; dy++)
+				if (cMap[dx][dy] == 'd') {
+					int distToPos = abs(dx - i) + abs(dy - j);
+					if (distToPos <= 1) hasBrigadeSupport = true;  // 旅长靠近原位
+				}
+		if (hasBrigadeSupport) teshu += 4000;
+	}
+	// 炸弹判断进攻：基于当前移动的威胁
+	if (cMap[i][j] == 'k' && cMap[i1][j1] == 'X') {
+		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+		if (threat > 2000) teshu += 3000;
+		else if (threat < -1000) teshu -= 2000;
+	}
+	return 0;
 }
 
 //*****************************
@@ -1390,7 +1472,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	if ((cMap[10][4] == 'a' && cMap[11][4] == '0' && i1 == 11)|| (j1 == 4 && cMap[11][0] == '0'))
 		teshu = teshu - 8000;
 	//司令碰子回营
-	evaluateCommanderStrategy(cMap, i, j, i1, j1, teshu);
+	evaluateCommanderStrategy(cMap, i, j, i1, j1, teshu,probabilityTable);
 	
 	//我方防守行营的子被对了之后，当对方有可以进攻的子，另一个行营的大子会占据最后一排
 	if (cMap[9][3] == '0' && mchess[0] != 'a')
@@ -2171,6 +2253,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (cMap[i2][j2] == 'k')
 				zha++;
 	}
+	//evaluateCoordinatedStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
 	//己方师长跟随在炸弹附近
 	if (cMap[i][j] == 'c' && (x == 2 || x == 1))
 	{
