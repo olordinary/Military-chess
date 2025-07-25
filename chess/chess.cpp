@@ -1134,9 +1134,9 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		for (int c = 0; c < numCamps; c++) {
 			int ci = camps[c][0], cj = camps[c][1];
 			if (i1 == ci && j1 == cj) {
-				int baseScore = 8000 + (c * 1000);
+				int baseScore = 4000 + (c * 600);
 				int probSafe = 10000 - Judge(ci, cj, 10, probabilityTable);
-				teshu += baseScore + threat + probSafe / 10;
+				teshu += baseScore + threat + probSafe / 20;
 				if (huang1 == 1 || mchess[1] != 'b' || NumChess(cMap) <= 19) teshu += 2000;
 			}
 		}
@@ -1244,10 +1244,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
 	if (cMap[i][j] == 'b') {
 		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
-		// 日志输出threat (添加在fp1 fopen后)
-		//fprintf(fp1, "army_threat: %d\n", threat);
-		int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);  // 检查可移动选项
-		//bool isBlocked = (k < 2);  // 少于2选项视为堵塞
+		int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);
 		bool isValid = false;
 		for (int m = 0; m < k; m++) {
 			if (allmove[m][0] == i1 && allmove[m][1] == j1) {
@@ -1256,32 +1253,26 @@ int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 			}
 		}
 		if (!isValid) {
-			teshu -= 10000;  // 惩罚非法
+			teshu -= 10000;
 			return 0;
 		}
-
-
-		// 2. 低威胁进攻/封堵
-		if (threat < 4000 && i1 < i) {  // 放松低威胁进攻
-			teshu += 3500;
-			if (i1 == 6 && j1 == 2) teshu += 2000;  // 中路封堵加分
+		// 防送子
+		bool nearAlly = false;
+		for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+			int ni = i1 + dx, nj = j1 + dy;
+			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k' || cMap[ni][nj] == 'c')) nearAlly = true;
 		}
-		else if (threat > 4000 && i1 > i) {  // 放松高威胁回防
-			teshu += 3000;
-			if (NumChess(cMap) < 15 && i1 >= 9) 
-				teshu += 2500;
-		}
-		else {
-			bool nearAlly = false;
-			for (int dx = -1; dx <= 1; dx++) 
-				for (int dy = -1; dy <= 1; dy++) {
-					int ni = i1 + dx,nj = j1 + dy;
-					if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k' || cMap[ni][nj] == 'i'))
-						nearAlly = true;
-				}
-			if (nearAlly) 
-				teshu += 2500;
-		}
+		if (threat > 5000 && !nearAlly) teshu -= 4000;  // 惩罚高威胁孤立
+		// 协同攻击
+		int synergyBonus = 0;
+		if (nearAlly && cMap[i1][j1] == 'X' && Judge(i1, j1, 0, probabilityTable) > 5000) synergyBonus += 3500;  // 近盟友+敌大子
+		teshu += synergyBonus;
+		// 加强权重
+		if (nearAlly) teshu += 4000;
+		// 封堵/前进
+		if (threat < 4000 && i1 < i) teshu += 3500;
+		if (i1 == 6 && j1 == 2) teshu += 2000;
+		if (threat > 4000 && i1 > i) teshu += 3000;
 	}
 	return 0;
 }
@@ -2309,7 +2300,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (cMap[i2][j2] == 'k')
 				zha++;
 	}
-	//evaluateCoordinatedStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
+	evaluateCoordinatedStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
 	//己方师长跟随在炸弹附近
 	if (cMap[i][j] == 'c' && (x == 2 || x == 1))
 	{
@@ -2370,6 +2361,12 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		}
 	}
 	evaluateArmyChiefStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
+	bool nearBig = false;
+	for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
+		int ni = i + di, nj = j + dj;
+		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'c' || cMap[ni][nj] == 'k')) nearBig = true;
+	}
+	if (nearBig && cMap[i][j] == 'b') teshu += 2000;
 	//军长封堵中路
 	/*if (cMap[i][j] == 'b')
 	{
