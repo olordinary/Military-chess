@@ -2415,6 +2415,10 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 						fens = fens + Judge(ui, uj, fx, probabilityTable);//此位置上敌方大于等于我方拿来参与夺旗的棋子的概率
 					if (fens > 6000)
 						opf = Oppnextmove(ui, uj, cMap, opll); //敌方下一步模拟
+					if (fens < 6000)
+					{
+						opf = 0;//缓冲问题
+					}
 					for (opkk = 0; opkk < opf; opkk++)
 					{
 						if (opll[opkk][0] == i1 && opll[opkk][1] == j1)   // 敌方下一步是否能碰到我方炸弹第一步
