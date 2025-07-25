@@ -89,6 +89,8 @@ int main()
 			case 'G':								//GO 指令
 				FreshMap(cMap, cInMessage, cOutMessage, probabilityTable);
 				CulBestmove(cMap, cInMessage, cOutMessage, probabilityTable);
+				fprintf(fp, "%s%s\n", "接受指令:", cOutMessage);
+				fclose(fp);
 				cout << cOutMessage << endl;
 				break;
 			case 'R':								//RESULT 指令
@@ -100,8 +102,6 @@ int main()
 				return 1;
 
 			}
-			fprintf(fp, "%s%s\n", "接受指令:", cOutMessage);
-			fclose(fp);
 		}
 		strcpy(cIn1, cInMessage);
 		//	cin.getline(cInMessage,200);	//获取来自裁判系统的指令"START" 或 "RESULT" 或 "GO" 或 "END"

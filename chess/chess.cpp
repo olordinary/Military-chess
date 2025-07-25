@@ -1115,8 +1115,19 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	};
 	int numCamps = sizeof(camps) / sizeof(camps[0]);
 	int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
-
-
+	//策略合法性
+	int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);
+	bool isValid = false;
+	for (int m = 0; m < k; m++) {
+		if (allmove[m][0] == i1 && allmove[m][1] == j1) {
+			isValid = true;
+			break;
+		}
+	}
+	if (!isValid) {
+		teshu -= 10000;  // 惩罚非法
+		return 0;
+	}
 	//司令回营的更改
 	if (cMap[i][j] == 'a') {
 		//鼓励司令下一步回行营的走法
@@ -1228,6 +1239,51 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		}
 	}
 	return 0; 
+}
+
+int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
+	if (cMap[i][j] == 'b') {
+		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+		// 日志输出threat (添加在fp1 fopen后)
+		//fprintf(fp1, "army_threat: %d\n", threat);
+		int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);  // 检查可移动选项
+		//bool isBlocked = (k < 2);  // 少于2选项视为堵塞
+		bool isValid = false;
+		for (int m = 0; m < k; m++) {
+			if (allmove[m][0] == i1 && allmove[m][1] == j1) {
+				isValid = true;
+				break;
+			}
+		}
+		if (!isValid) {
+			teshu -= 10000;  // 惩罚非法
+			return 0;
+		}
+
+
+		// 2. 低威胁进攻/封堵
+		if (threat < 4000 && i1 < i) {  // 放松低威胁进攻
+			teshu += 3500;
+			if (i1 == 6 && j1 == 2) teshu += 2000;  // 中路封堵加分
+		}
+		else if (threat > 4000 && i1 > i) {  // 放松高威胁回防
+			teshu += 3000;
+			if (NumChess(cMap) < 15 && i1 >= 9) 
+				teshu += 2500;
+		}
+		else {
+			bool nearAlly = false;
+			for (int dx = -1; dx <= 1; dx++) 
+				for (int dy = -1; dy <= 1; dy++) {
+					int ni = i1 + dx,nj = j1 + dy;
+					if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k' || cMap[ni][nj] == 'i'))
+						nearAlly = true;
+				}
+			if (nearAlly) 
+				teshu += 2500;
+		}
+	}
+	return 0;
 }
 
 // 师长、炸弹、旅长的协同攻击策略
@@ -2313,10 +2369,11 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 		}
 	}
+	evaluateArmyChiefStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
 	//军长封堵中路
-	if (cMap[i][j] == 'b')
+	/*if (cMap[i][j] == 'b')
 	{
-		if (i == 7 && j == 2)
+		if (i == 7 && (j == 2||j==1||j==3))
 		{
 			if (cMap[6][2] >= 'c' && cMap[6][2] <= 'i' || cMap[6][2] == '0')
 			{
@@ -2334,7 +2391,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (i1 == 7 && j1 == 2 && cMap[5][2] == 'X')
 				teshu += 8000;
 		}
-	}
+	}*/
 
 	//后期小子夺旗
 	if (cMap[i][j] >= 'd')
@@ -3091,6 +3148,9 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 			}
 		}
 	}
+	FILE* fp = fopen("chess.txt", "a");
+	fprintf(fp, "%c,%c,%c,%c\n",move[0],move[1],move[2],move[3]);
+	fclose(fp);
 	cOutMessage[9] = move[0] + 'A';
 	cOutMessage[10] = move[1] + '0';
 	cOutMessage[11] = move[2] + 'A';
