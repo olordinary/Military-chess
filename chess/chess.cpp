@@ -1366,18 +1366,22 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		else if (cMap[0][3] == 'L' && j1 == 4)
 			teshu += 2500;//靠近铁轨
 	}
-	//1步
+	//1步夺旗
 	if (cMap[i1][j1] == 'L')
 		teshu += 100000;
+
 	//我方非前二大的子可以去试探一下行营内是否为军旗
+	//kc：Ina_step中的第二位表示距离上次碰子，走了多少步
 	if (Ina_step[0] == 2 && Ina_step[1] > 10 && Ina_step[1] <= 18 && NumOppChess(cMap) <= 18)
 	{
 		int num;
 		num = NumChess(cMap);
 		if (cMap[i][j] == mchess[num - 1])     //第一步：小子移动至炸弹前
 		{
+			//kc:一步将我方最小子移动至(6,0)
 			if (cMap[7][1] == 'k' && i1 == 6 && j1 == 0 && cMap[6][0] == '0')
 				teshu = teshu + 5000;
+			//kc:两步（下下步）将我方最小子移动至(6,0)
 			k1 = Mynextmove(i1, j1, cMap, allmove1);  //模拟一步无法到达，两步到达
 			for (k2 = 0; k2 < k1; k2++)
 			{
@@ -1413,6 +1417,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 
 
 	}
+
 	//攻打敌方军旗
 	//敌方军旗暴露的进攻  
 	if (NumOppChess(cMap) <= 10)
@@ -1442,6 +1447,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		}
 
 	}
+
 	//我方最大棋子守护军棋
 	if ((cMap[i][j] == 'a' && i >= 8 && j >= 2) || (mchess[0] != 'a'))
 	{
@@ -1528,11 +1534,13 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 		}
 
-		if (flag2 == 0 && cMap[i][j] == mchess[0])//己方最大棋子不在军旗周围，将棋子走过去
+		//己方最大棋子不在军旗周围，将棋子走过去
+		if (flag2 == 0 && cMap[i][j] == mchess[0])
 		{
 			sanyi1 = false;
 			sanyi2 = false;
 			sanyi3 = false;
+			//kc：若一步能到达目标位置
 			if (cMap[11][1] == 'l')
 			{
 
@@ -1562,6 +1570,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 			if (sanyi1 == false)
 			{
+				//kc：若两步才能到达目标位置
 				k1 = Mynextmove(i1, j1, cmap, allmove1);
 				for (k2 = 0; k2 < k1; k2++)
 				{
@@ -1593,6 +1602,8 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 						}
 					}
 				}
+
+				//kc：若三步才能到达目标位置
 				if (sanyi2 == false)
 				{
 					for (k2 = 0; k2 < k1; k2++)
@@ -1638,33 +1649,40 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 
 		}
 	}
+
 	//三十一步，炸弹跟随套路
 	if (Ina_step[0] == 2 && Ina_step[1] > 12 && Ina_step[1] <= 18)
 	{
 
-
+		//kc：判断棋盘上，己方大于工兵小于旅长的棋子能否在两步之内碰子
 		if (cMap[i][j] >= 'e' && cMap[i][j] < 'i')
 		{
 			k1 = Mynextmove(i1, j1, cmap, allmove1);	//判断棋盘上，己方大于工兵小于旅长的棋子能否在两步之内碰子，
 			for (k2 = 0; k2 < k1; k2++)
 			{
 				if (cmap[allmove1[k2][0]][allmove1[k2][1]] >= 'A' && cmap[allmove1[k2][0]][allmove1[k2][1]] <= 'X')
+					//kc：如果我方e到i之间的棋子能在下下步碰子，flag1置为1
 					flag = 1;
 			}
 		}
+
+		//kc：一步就能发生碰子
 		if (cMap[i1][j1] >= 'A' && cMap[i1][j1] <= 'X')
 		{
+			//kc：己方不再行营且小于旅长大于排长的棋子
 			if (!IsMoveCamp(i, j) && cMap[i][j] >= 'e' && cMap[i][j] < 'i')//己方不再行营且小于旅长大于排长的棋子。碰子的分值最大
 			{
 				sanyif = 30000;
 				sanyif = sanyif + (cMap[i][j] - 'a') * 10;
 				sanyi1 = true;
 			}
+			//kc：己方最大棋子不参与三十一步
 			else if (cMap[i][j] == mchess[0])//己方工兵不参与三十一步，己方最大棋子不参与三十一步
 			{
 				sanyif = 0;
 				sanyi1 = false;
 			}
+			//kc：工兵的31步策略
 			else if (cMap[i][j] == 'i')
 			{
 				if (FindDiLei(cMap, probabilityTable))//判断工兵是否需要挖雷，不需要则，进行。三十一步
@@ -1679,12 +1697,14 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 					sanyi1 = false;
 				}
 			}
+			//kc：己方行营中，威胁较小的棋子（ThreatScore分值为负）的三十一步策略
 			else if (IsMoveCamp(i, j) && ThreatScore(i, j, i1, j1, probabilityTable, cMap) < 0)//己方在行营的棋子	cMap[i][j]<'d'
 			{
 				sanyif = 20000;
 				sanyif = sanyif + (cMap[i][j] - 'a') * 10;
 				sanyi1 = false;
 			}
+			//kc：炸弹的31步策略
 			else if (cMap[i][j] == 'k')//己方在行营小于旅长的棋子	cMap[i][j]<'d'
 			{
 				sanyif = 20000;
@@ -1705,6 +1725,8 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 			//
 		}
+
+		//kc：需两步才能发生碰子
 		if (sanyi1 == false)//第二步能碰到子
 		{
 			k1 = Mynextmove(i1, j1, cmap, allmove1);
