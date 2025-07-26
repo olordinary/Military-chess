@@ -16,11 +16,9 @@ int SolveThreatScore(int i, int j, int probabilityTable[25][14], char cMap[12][5
 int Oppnextmove(int i, int j, char cMap[12][5], int allmove[200][2]);
 int Mynextmove(int i, int j, char cMap[12][5], int allmove[200][2]);
 void SituationEvaluation(char cMap[12][5], int probabilityTable[25][14]);
-int FindDiLei1(char cMap[12][5], int probabilityTable[25][14]);
-int FindDiLei0(char cMap[12][5], int probabilityTable[25][14]);
 int FindDiLei(char cMap[12][5], int probabilityTable[25][14]);
-int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1);
+int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1, int probabilityTable[25][14]);
 int AttackFor31(char cMap[12][5], int i0, int j0, int i1, int j1);
 int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char cMap[12][5]);
 void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int probabilityTable[25][14]);
-int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]);
+int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int probabilityTable[25][14]);

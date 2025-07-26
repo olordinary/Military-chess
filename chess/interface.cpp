@@ -495,7 +495,7 @@ void CulInfo(char* cInMessage, char* cVer, char* cOutMessage)
 	strcpy(cVer, cInMessage + 5);
 	strcpy(cOutMessage, "NAME Burr of Singularity!");
 }
-/* 函数功能：根据START指令,返回布局											*/
+/* 函数功能：根据START指令,返回布局*/
 void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutMessage)
 {
 	*iFirst = cInMessage[6] - '0';
@@ -509,7 +509,7 @@ void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutM
 		strcpy(cOutMessage, "ARRAY fhgicdiegbkachkejgjfihjld"); //先手 地雷包围军旗cighfeidakbgkhcfjgjedljhi
 	else
 	{
-		strcpy(cOutMessage, "ARRAY cighfeidakbgkhcfjgjedljhi"); //后手  cehiakbcdikegfgjjdifhhglj:强攻击
+		strcpy(cOutMessage, "ARRAY fhgicdiegbkachkejgjfihjld"); //后手  cehiakbcdikegfgjjdifhhglj:强攻击
 		Ina_step[0] = 1;
 	}
 }
@@ -518,3 +518,6 @@ void CulArray(char* cInMessage, int* iFirst, int* iTime, int* iStep, char* cOutM
 //cihgcdgkkfidbegaifjhehjlj   双喜阵，对A8和成都理工可以坚持更久，但现有算法不能够很好利用这个布局，这个布局目前打不过旧布局
 //镜像布局 cighf  eid	akbg	khc		fjgje	dljhi
 //			fhgicdiegbkachkejgjfihjld
+//          afcgb	gkk	dfhc	igh	ejeid	jljhi
+//			bgcfakkgchfdhgidiejeihjlj
+//			eghccbikaddgkghefiijfhjlj

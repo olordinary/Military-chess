@@ -595,25 +595,58 @@ int FindDiLei(char cMap[12][5], int probabilityTable[25][14])
 	return k;
 }
 //守护军旗
-int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1)
+int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityTable[25][14])
 {
-	int i = 10, j, Score = 10000000;
+	int i = 10, j,k, Score = 10000000;
 	char ChessRank[25];
+	//修改于2025.7.21
 	if (cMap[11][1] == 'l')
+	{
 		j = 1;
+		k = 0;
+	}
 	else
+	{
 		j = 3;
-	if ((IsOppChess(cMap, i, j)) && i == i1 && j == j1 || (IsOppChess(cMap, i, 2) && i1 == i && j1 == 2))
+		k = 4;
+	}
+	//判断敌方棋子在(10,0)(10,1)(10,3)(10,4)
+	if ((IsOppChess(cMap, i, j)) && i == i1 && j == j1 || (IsOppChess(cMap, i, 2) && i1 == i && j1 == 2)||(IsOppChess(cMap, i, k) && i1 == i && j1 == k))
 	{
 		MychessSort(cMap, ChessRank);
+		
+		int prob = -1;
+		int index = -1;
+		for (int pos= 0;pos < 11;++pos)
+		{
+			int tmp=Judge(i, j, pos, probabilityTable);
+			if (tmp > prob)
+			{
+				prob = tmp;
+				index = pos;
+			}
+		}
+
+		char enemy = 'a' + index;
+		//让我方第一时间能够到达并且棋力比敌方棋子大的棋子上
 		for (int k = 0; k < NumChess(cMap); k++)
+		{
 			if (cMap[i0][j0] == ChessRank[k])
+			{
+				if (cMap[i0][j0]>=enemy)
 				return Score - k;
+			}
+			//加入了对于炸弹防守旗帜的特判
+			if (k == NumChess(cMap) - 1 && cMap[i0][j0] == 'k')
+			{
+				return Score*10;
+			}
+		}
 	}
 	return 0;
 }
 //守护两边
-int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
+int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int probabilityTable[25][14]) {
 	int i = 6, j, Score = 0;
 	char ChessRanking[25];
 
@@ -642,7 +675,106 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5]) {
 			}
 		}
 	}
-	return 0;
+	else {
+		//动态改变棋盘分
+		SituationEvaluation(cMap, probabilityTable);
+		//对关键位置进行棋力判断，看是否需要进行回防
+		MychessSort(cMap, ChessRanking);
+		//军旗在右边
+		int Rsum = 0;
+		if (cMap[11][3] == 'l')
+		{
+			// 添加敌方密度评估（动态调整阈值）
+			int enemyDensity = evaluateEnemyDensity(9, 3, cMap);  // 假设调用现有函数，评估右侧中心密度
+			int dynamicThreshold = 4000 + enemyDensity * 300;  // 动态阈值：敌方威胁越大，越易触发回防
+
+			for (int u = 6; u < 11; u++)  // 扩展到u=6~10，包括前线
+			{
+				for (int v = 2; v < 5; v++)
+				{
+					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
+						Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v];  // 修复：用cMap[u][v]计算价值
+					if (cMap[u][v] == 'k')
+					{
+						if (u == 8 && (v == 0 || v == 2))
+						{
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 3;  // 修复：用cMap[u][v]
+						}
+						else {
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 2;  // 修复：用cMap[u][v]
+						}
+					}
+				}
+			}
+			//需要回防
+			if (Rsum <= dynamicThreshold)  // 使用动态阈值
+			{
+				if (i1 == 9 && j1 == 3)
+				{
+					Score += 6000;
+				}
+				if (i1 == 10 && (j1 == 2 || j1 == 4))
+				{
+					Score += 7500;
+				}
+				if (i1 == 10 && j1 == 3)
+				{
+					Score += 10000;
+				}
+				if ((i1 == 8 || i1 == 9) && j1 == 4)
+				{
+					Score += 5000;
+				}
+			}
+		}
+		//军旗在左边
+		if (cMap[11][1] == 'l')
+		{
+			// 类似右侧，添加动态阈值
+			int enemyDensity = evaluateEnemyDensity(9, 1, cMap);  // 评估左侧中心密度
+			int dynamicThreshold = 4000 + enemyDensity * 300;
+
+			for (int u = 6; u < 11; u++)  // 扩展遍历
+			{
+				for (int v = 0; v < 3; v++)
+				{
+					if (cMap[u][v] >= 'a' && cMap[u][v] < 'k')
+						Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v];  // 修复价值计算
+					if (cMap[u][v] == 'k')
+					{
+						if (u == 8 && (v == 4 || v == 2))
+						{
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 3;  // 修复
+						}
+						else {
+							Rsum += (13 - (cMap[u][v] - 'a')) * MyScore[u][v] * 2;  // 修复
+						}
+					}
+				}
+			}
+			if (Rsum <= dynamicThreshold)
+			{
+				if (i1 == 9 && j1 == 1)
+				{
+					Score += 6000;
+				}
+				if (i1 == 10 && (j1 == 0 || j1 == 2))
+				{
+					Score += 7500;
+				}
+				if (i1 == 10 && j1 == 1)
+				{
+					Score += 10000;
+				}
+				if ((i1 == 8 || i1 == 9) && j1 == 0)
+				{
+					Score += 5000;
+				}
+
+			}
+		}
+	}
+	return Score;  // 修复：返回计算后的Score
 }
 //31步判负 迫于31步的主动攻击
 int AttackFor31(char cMap[12][5], int i0, int j0, int i1, int j1)
@@ -700,7 +832,7 @@ int evaluateMiddleRailAttack(char cMap[12][5], int i1, int j1, int& teshu) {
 	}
 	
 	//避免后期还试图发动铁道进攻策略，影响军旗保护的情况（司令死守一营）
-	if (remain + remain_enemy < 25)
+	if (remain + remain_enemy < 20)
 	{
 		if (IsFilledCamp(cMap, 4, 1) == 0 && IsFilledCamp(cMap, 4, 3) == 0) {
 			if (IsMyChess(cMap, 6, 2) == 1 && i1 == 5 && j1 == 2) {
@@ -970,24 +1102,70 @@ int evaluateBombStrategy(char cMap[12][5], int i1, int j1, int probabilityTable[
 	return 0;
 }
 // 评估司令的战术价值并调整得分
-int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu) {
+int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
 	char mchess[25];
 	MychessSort(cMap, mchess);
 	// 1. 司令碰子回营
-	if (cMap[i][j] == 'a') {
-		if (i == 6 && j == 4) {
-			//kc：huang1变量表示司令上一步在(6,4)位置发生碰子
-			if ((huang1 == 1 && i1 == 7 && j1 == 3) || (mchess[1] != 'b' && i1 == 7 && j1 == 3 && cMap[6][2] == 'X'))
-				teshu += 100000;
-			else
-				teshu -= 100000;
+	// 扩展位置数组，包括(8,4)
+	bool isLeftFlag = (cMap[11][1] == 'l');
+	int camps[][2] = {
+		{7, isLeftFlag ? 1 : 3},  // 1营
+		{8, 2},                    // 2营
+		{9, isLeftFlag ? 1 : 3},  // 3营
+		{8, isLeftFlag ? 0 : 4},  // 新：(8,4)试探起点
+		{10, isLeftFlag ? 1 : 3}, // 护旗
+		{6, isLeftFlag ? 0 : 4},  // 侧翼
+		{5, 2}                     // 中路
+	};
+	int numCamps = sizeof(camps) / sizeof(camps[0]);
+	int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+	//策略合法性
+	int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);
+	bool isValid = false;
+	for (int m = 0; m < k; m++) {
+		if (allmove[m][0] == i1 && allmove[m][1] == j1) {
+			isValid = true;
+			break;
 		}
 	}
+	if (!isValid) {
+		teshu -= 10000;  // 惩罚非法
+		return 0;
+	}
+	//司令回营的更改
+	if (cMap[i][j] == 'a') {
+		//鼓励司令下一步回行营的走法
+		for (int c = 0; c < numCamps; c++) {
+			int ci = camps[c][0], cj = camps[c][1];
+			if (i1 == ci && j1 == cj) {
+				int baseScore = 4000 + (c * 600);
+				int probSafe = 10000 - Judge(ci, cj, 10, probabilityTable);
+				teshu += baseScore + threat + probSafe / 20;
+				if (huang1 == 1 || mchess[1] != 'b' || NumChess(cMap) <= 19) teshu += 2000;
+			}
+		}
+
+		bool isCamp = false;
+		for (int c = 0; c < numCamps; c++) 
+			if (i1 == camps[c][0] && j1 == camps[c][1]) 
+				isCamp = true;
+
+		//惩罚下一步不在行营的走法
+		if (!isCamp && threat > 5000) 
+			teshu -= 6000;
+
+		// 新：从(8,4)鼓励试探
+		if (i == 8 && j == (isLeftFlag ? 0 : 4) && threat < 3000 && i1 < 8) {
+			teshu += 5000;
+			if (cMap[i1][j1] == 'X' && Judge(i1, j1, 10, probabilityTable) < 3000) teshu += 2000;  // 低炸弹机会
+		}
+	}
+
 	// 对方强攻，吃子，司令回1营
-	//kc：疑问：此处只有当敌方棋子为未知的时候才会主动进攻，如果已经明确知道敌方棋子是啥的时候会不会反而不进攻了，要不要改成isOppChess或者把'A'~'X'这个范围
-	if (cMap[6][2] == 'X' && cMap[7][3] == 'a' && mchess[1] != 'b') {
-		if (i == 7 && j == 3 && i1 == 6 && j1 == 2) {
-			teshu += 10000;
+	// 其他原逻辑（强攻、炸弹协助等）
+	if (cMap[6][2] == 'X' && Judge(6, 2, 0, probabilityTable) > 5000) {
+		if (i == camps[0][0] && j == camps[0][1] && (i1 == 6 && j1 == 2 || i1 == 7 && j1 == 2)) {
+			teshu += 8000 + threat;
 			huang2 = 1;
 		}
 	}
@@ -1027,6 +1205,7 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 				teshu += 8000;
 	}
 	// 不允许其他棋子占据行营
+	//要移动的棋子不是司令
 	if (cMap[i][j] != 'a')
 	{
 		if (cMap[6][4] == 'a' || cMap[7][3] == 'a' || cMap[8][2] == 'a') {
@@ -1038,6 +1217,8 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		teshu = teshu - 500;
 	if (IsMyChess(cMap, 9, 3) == 1 && i1 == 10 && j1 == 2)
 		teshu += 4000;
+	
+
 	// 针对司令死亡后炸弹进入中间行营造成军长无法有效回去的特殊判断
 	if (mchess[0] != 'a') {
 		
@@ -1062,6 +1243,87 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		}
 	}
 	return 0; 
+}
+
+int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
+	if (cMap[i][j] == 'b') {
+		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+		int allmove[200][2], k = Mynextmove(i, j, cMap, allmove);
+		bool isValid = false;
+		for (int m = 0; m < k; m++) {
+			if (allmove[m][0] == i1 && allmove[m][1] == j1) {
+				isValid = true;
+				break;
+			}
+		}
+		if (!isValid) {
+			teshu -= 10000;
+			return 0;
+		}
+		// 防送子
+		bool nearAlly = false;
+		for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+			int ni = i1 + dx, nj = j1 + dy;
+			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k' || cMap[ni][nj] == 'c')) nearAlly = true;
+		}
+		if (threat > 5000 && !nearAlly) teshu -= 4000;  // 惩罚高威胁孤立
+		// 协同攻击
+		int synergyBonus = 0;
+		if (nearAlly && cMap[i1][j1] == 'X' && Judge(i1, j1, 0, probabilityTable) > 5000) synergyBonus += 3500;  // 近盟友+敌大子
+		teshu += synergyBonus;
+		// 加强权重
+		if (nearAlly) teshu += 4000;
+		// 封堵/前进
+		if (threat < 4000 && i1 < i) teshu += 3500;
+		if (i1 == 6 && j1 == 2) teshu += 2000;
+		if (threat > 4000 && i1 > i) teshu += 3000;
+	}
+	return 0;
+}
+
+// 师长、炸弹、旅长的协同攻击策略
+int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
+	// 移除下一步模拟，聚焦当前移动评估
+	// 炸弹跟随师长：检查当前移动后是否靠近师长当前位置
+	if (cMap[i][j] == 'k') {
+		for (int dx = 0; dx < 12; dx++)
+			for (int dy = 0; dy < 5; dy++)
+				if (cMap[dx][dy] == 'c') {
+					int dist = abs(i1 - dx) + abs(j1 - dy);
+					if (dist <= 2 && cMap[i1][j1] == '0')
+						teshu += 2000;  // 当前移动接近师长加分
+				}
+	}
+	// 师长高风险移动时鼓励炸弹支持：如果师长移动到高威胁，检查是否有炸弹附近
+	if (cMap[i][j] == 'c' && cMap[i1][j1] == 'X' && ThreatScore(i, j, i1, j1, probabilityTable, cMap) < -3000) {
+		bool hasBombNearby = false;
+		int dx[] = { -1,1,0,0 };
+		int dy[] = { 0,0,-1,1 };
+		for (int d = 0; d < 4; d++) {
+			int ni = i1 + dx[d], nj = j1 + dy[d];
+			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && cMap[ni][nj] == 'k')
+				hasBombNearby = true;
+		}
+		if (hasBombNearby) teshu += 3000;  // 当前局面有炸弹支持加分
+	}
+	// 师长对死时旅长补位：检查当前移动后，旅长是否能覆盖原位（简化位置检查）
+	if (cMap[i][j] == 'c' && cMap[i1][j1] == 'X' && ThreatScore(i, j, i1, j1, probabilityTable, cMap) == 0) {
+		bool hasBrigadeSupport = false;
+		for (int dx = 0; dx < 12; dx++)
+			for (int dy = 0; dy < 5; dy++)
+				if (cMap[dx][dy] == 'd') {
+					int distToPos = abs(dx - i) + abs(dy - j);
+					if (distToPos <= 1) hasBrigadeSupport = true;  // 旅长靠近原位
+				}
+		if (hasBrigadeSupport) teshu += 4000;
+	}
+	// 炸弹判断进攻：基于当前移动的威胁
+	if (cMap[i][j] == 'k' && cMap[i1][j1] == 'X') {
+		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
+		if (threat > 2000) teshu += 3000;
+		else if (threat < -1000) teshu -= 2000;
+	}
+	return 0;
 }
 
 //*****************************
@@ -1289,7 +1551,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	if ((cMap[10][4] == 'a' && cMap[11][4] == '0' && i1 == 11)|| (j1 == 4 && cMap[11][0] == '0'))
 		teshu = teshu - 8000;
 	//司令碰子回营
-	evaluateCommanderStrategy(cMap, i, j, i1, j1, teshu);
+	evaluateCommanderStrategy(cMap, i, j, i1, j1, teshu,probabilityTable);
 	
 	//我方防守行营的子被对了之后，当对方有可以进攻的子，另一个行营的大子会占据最后一排
 	if (cMap[9][3] == '0' && mchess[0] != 'a')
@@ -1320,6 +1582,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 	
 	 //攻击军旗
+	//修改于2025.7.21
 	 if (NumOppChess(cMap) <= 10)
 	{
 		if (cMap[0][1] == 'L')
@@ -1361,7 +1624,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	{
 		if (cMap[i1][j1] == '0' && i1 == 0 && (j1 == 4 || j1 == 2))
 			teshu += 5000;//走下边要比走铁轨有优势
-		else if (i1 == 1 && j1 == 1)
+		else if (i1 == 1 && j1 == 3)//修改于2025.7.20
 			teshu += 3500;//如果下边有子走右边
 		else if (cMap[0][3] == 'L' && j1 == 4)
 			teshu += 2500;//靠近铁轨
@@ -1419,7 +1682,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	}
 
 	//攻打敌方军旗
-	//敌方军旗暴露的进攻  
+	//敌方军旗暴露的进攻  修改于2025.7.21
 	if (NumOppChess(cMap) <= 10)
 	{
 		if (cMap[0][1] == 'L')
@@ -1458,79 +1721,85 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (cMap[11][1] == 'l')
 			{
 				if (cMap[10][2] == mchess[0] || cMap[10][1] == mchess[0] || cMap[10][0] == mchess[0] || cMap[9][2] == mchess[0] || cMap[9][1] == mchess[0] || cMap[9][0] == mchess[0] || cMap[8][0] == mchess[0] || cMap[8][1] == mchess[0])
-					flag2 = 1;		//判断己方棋子是否在可以保护军棋的位置 
-				if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 5000;
-				else if (i1 == 10 && j1 == 1 && cMap[i1][j1] == 'X')
-					teshu = teshu + 15000;
-				else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 0 && cMap[i1][j1] == 'X')
+					flag2 = 1;		//判断己方棋子是否在可以保护军棋的位置//修改于2025.7.21
+				if (flag2 == 1)
 				{
-					for (k1 = i1 - 1; k1 >= 1; k1--)
-					{
-						if (cMap[k1][j1] == '0')
-							continue;
-						else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
-						{
-							flag = 1;
-							break;
-						}
-						else
-							break;
-					}
-					if (flag == 1)
-						teshu = teshu - 5000;
-					else
-						teshu = teshu + 2000;
-					if (cMap[10][0] == 'X')
+					if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
 						teshu = teshu + 5000;
+					else if (i1 == 10 && j1 == 1 && cMap[i1][j1] == 'X')
+						teshu = teshu + 15000;
+					else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 0 && cMap[i1][j1] == 'X')
+					{
+						for (k1 = i1 - 1; k1 >= 1; k1--)
+						{
+							if (cMap[k1][j1] == '0')
+								continue;
+							else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
+							{
+								flag = 1;
+								break;
+							}
+							else
+								break;
+						}
+						if (flag == 1)
+							teshu = teshu - 5000;
+						else
+							teshu = teshu + 2000;
+						if (cMap[10][0] == 'X')
+							teshu = teshu + 5000;
+					}
+					else if (i1 == 8 && j1 == 1 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else if (i1 == 9 && j1 == 1)
+						teshu = teshu + 3000;
+					else
+						teshu = teshu - 2000;
 				}
-				else if (i1 == 8 && j1 == 1 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else if (i1 == 9 && j1 == 1)
-					teshu = teshu + 3000;
-				else
-					teshu = teshu - 2000;
 			}
 			if (cMap[11][3] == 'l')
 			{
 				if (cMap[10][2] == mchess[0] || cMap[10][3] == mchess[0] || cMap[10][4] == mchess[0] || cMap[9][2] == mchess[0] || cMap[9][3] == mchess[0] || cMap[9][4] == mchess[0] || cMap[8][3] == mchess[0] || cMap[8][4] == mchess[0])
 					flag2 = 1;
-				if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 5000;
-				else if (i1 == 10 && j1 == 3 && cMap[i1][j1] == 'X')
-					teshu = teshu + 15000;
-				else if (i1 == 9 && j1 == 3)
-					teshu = teshu + 3000;
-				else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 4 && cMap[i1][j1] == 'X')
+				if (flag2 == 1)//目前最大子在可保护军旗的位置//修改于2025.7.21
 				{
-					for (k1 = i1 - 1; k1 >= 1; k1--)
-					{
-						if (cMap[k1][j1] == '0')
-							continue;
-						else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
-						{
-							flag = 1;
-							break;
-						}
-						else
-							break;
-					}
-					if (flag == 1)
-						teshu = teshu - 5000;
-					else
-						teshu = teshu + 2000;
-					if (cMap[10][4] == 'X')
+					if (i1 == 10 && j1 == 2 && cMap[i1][j1] == 'X')
 						teshu = teshu + 5000;
+					else if (i1 == 10 && j1 == 3 && cMap[i1][j1] == 'X')
+						teshu = teshu + 15000;
+					else if (i1 == 9 && j1 == 3)
+						teshu = teshu + 3000;
+					else if ((i1 == 9 || i1 == 8 || i1 == 10) && j1 == 4 && cMap[i1][j1] == 'X')
+					{
+						for (k1 = i1 - 1; k1 >= 1; k1--)
+						{
+							if (cMap[k1][j1] == '0')
+								continue;
+							else if (cMap[k1][j1] == 'X' && Judge(k1, j1, 10, probabilityTable) >= 3000)
+							{
+								flag = 1;
+								break;
+							}
+							else
+								break;
+						}
+						if (flag == 1)
+							teshu = teshu - 5000;
+						else
+							teshu = teshu + 2000;
+						if (cMap[10][4] == 'X')
+							teshu = teshu + 5000;
 
+					}
+					else if (i1 == 8 && j1 == 3 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
+						teshu = teshu + 3500;
+					else
+						teshu = teshu - 2000;
 				}
-				else if (i1 == 8 && j1 == 3 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else if (i1 == 9 && j1 == 2 && cMap[i1][j1] == 'X')
-					teshu = teshu + 3500;
-				else
-					teshu = teshu - 2000;
 			}
 		}
 
@@ -1543,7 +1812,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			//kc：若一步能到达目标位置
 			if (cMap[11][1] == 'l')
 			{
-
+				//修改于2025.7.21
 				if (i1 == 10 && (j1 == 2 || j1 == 1 || j1 == 0))
 				{
 					teshu = teshu + 6000;
@@ -1592,12 +1861,12 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 					{
 						if (allmove1[k2][0] == 10 && (allmove1[k2][1] == 2 || allmove1[k2][1] == 3 || allmove1[k2][1] == 4))
 						{
-							teshu = teshu + 4000;
+							teshu = teshu + 5000;
 							sanyi2 = true;
 						}
 						if (allmove1[k2][0] == 9 && allmove1[k2][1] == 3)
 						{
-							teshu = teshu + 4000;
+							teshu = teshu + 5000;
 							sanyi2 = true;
 						}
 					}
@@ -1685,7 +1954,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			//kc：工兵的31步策略
 			else if (cMap[i][j] == 'i')
 			{
-				if (FindDiLei(cMap, probabilityTable))//判断工兵是否需要挖雷，不需要则，进行。三十一步
+				if (FindDiLei(cMap, probabilityTable))//判断工兵是否需要挖雷，不需要则sanyif=0，需要则进行三十一步
 				{
 					sanyi1 = true;
 					sanyif = 40000;   
@@ -2087,6 +2356,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (cMap[i2][j2] == 'k')
 				zha++;
 	}
+	evaluateCoordinatedStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
 	//己方师长跟随在炸弹附近
 	if (cMap[i][j] == 'c' && (x == 2 || x == 1))
 	{
@@ -2146,10 +2416,17 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			}
 		}
 	}
+	evaluateArmyChiefStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
+	bool nearBig = false;
+	for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
+		int ni = i + di, nj = j + dj;
+		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'c' || cMap[ni][nj] == 'k')) nearBig = true;
+	}
+	if (nearBig && cMap[i][j] == 'b') teshu += 2000;
 	//军长封堵中路
-	if (cMap[i][j] == 'b')
+	/*if (cMap[i][j] == 'b')
 	{
-		if (i == 7 && j == 2)
+		if (i == 7 && (j == 2||j==1||j==3))
 		{
 			if (cMap[6][2] >= 'c' && cMap[6][2] <= 'i' || cMap[6][2] == '0')
 			{
@@ -2167,7 +2444,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 			if (i1 == 7 && j1 == 2 && cMap[5][2] == 'X')
 				teshu += 8000;
 		}
-	}
+	}*/
 
 	//后期小子夺旗
 	if (cMap[i][j] >= 'd')
@@ -2191,6 +2468,10 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 						fens = fens + Judge(ui, uj, fx, probabilityTable);//此位置上敌方大于等于我方拿来参与夺旗的棋子的概率
 					if (fens > 6000)
 						opf = Oppnextmove(ui, uj, cMap, opll); //敌方下一步模拟
+					if (fens < 6000)
+					{
+						opf = 0;//缓冲问题
+					}
 					for (opkk = 0; opkk < opf; opkk++)
 					{
 						if (opll[opkk][0] == i1 && opll[opkk][1] == j1)   // 敌方下一步是否能碰到我方炸弹第一步
@@ -2581,9 +2862,9 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	qipan = MyScore[i1][j1] - MyScore[i][j];
 	jweixief = SolveThreatScore(i1, j1, probabilityTable, cmap) / 10;
 	score = weixief + qipan + jweixief + sanyif + teshu;
-	score += DefendFlag(cMap, i, j, i1, j1);
-	score += DefendSide('L',i, j, i1, j1, cMap);
-	score += DefendSide('R',i, j, i1, j1, cMap);
+	score += DefendFlag(cMap, i, j, i1, j1,probabilityTable);
+	score += DefendSide('L',i, j, i1, j1, cMap, probabilityTable);
+	score += DefendSide('R',i, j, i1, j1, cMap, probabilityTable);
 	score += AttackFor31(cMap, i, j, i1, j1);
 	score += isLineFormation(i,j,i1,j1,cmap);
 	score += isEncirclement(i, j, i1, j1, cmap);
@@ -2924,6 +3205,9 @@ void CulBestmove(char cMap[12][5], char* cInMessage, char* cOutMessage, int prob
 			}
 		}
 	}
+	FILE* fp = fopen("chess.txt", "a");
+	fprintf(fp, "%c,%c,%c,%c\n",move[0],move[1],move[2],move[3]);
+	fclose(fp);
 	cOutMessage[9] = move[0] + 'A';
 	cOutMessage[10] = move[1] + '0';
 	cOutMessage[11] = move[2] + 'A';
