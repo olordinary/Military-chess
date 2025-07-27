@@ -1138,26 +1138,26 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		for (int c = 0; c < numCamps; c++) {
 			int ci = camps[c][0], cj = camps[c][1];
 			if (i1 == ci && j1 == cj) {
-				int baseScore = 4000 + (c * 600);
+				int baseScore = 2500 + (c * 400);
 				int probSafe = 10000 - Judge(ci, cj, 10, probabilityTable);
-				teshu += baseScore + threat + probSafe / 20;
-				if (huang1 == 1 || mchess[1] != 'b' || NumChess(cMap) <= 19) teshu += 2000;
+				teshu += baseScore + threat + probSafe / 30;
+				if (huang1 == 1 || mchess[1] != 'b' || NumChess(cMap) <= 19) teshu += 1500;
 			}
 		}
 
 		bool isCamp = false;
-		for (int c = 0; c < numCamps; c++) 
-			if (i1 == camps[c][0] && j1 == camps[c][1]) 
+		for (int c = 0; c < numCamps; c++)
+			if (i1 == camps[c][0] && j1 == camps[c][1])
 				isCamp = true;
 
 		//惩罚下一步不在行营的走法
-		if (!isCamp && threat > 5000) 
-			teshu -= 6000;
+		if (!isCamp && threat > 5000)
+			teshu -= 4000;
 
 		// 新：从(8,4)鼓励试探
 		if (i == 8 && j == (isLeftFlag ? 0 : 4) && threat < 3000 && i1 < 8) {
-			teshu += 5000;
-			if (cMap[i1][j1] == 'X' && Judge(i1, j1, 10, probabilityTable) < 3000) teshu += 2000;  // 低炸弹机会
+			teshu += 3500;
+			if (cMap[i1][j1] == 'X' && Judge(i1, j1, 10, probabilityTable) < 3000) teshu += 1500;  // 低炸弹机会
 		}
 	}
 
@@ -1165,44 +1165,44 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	// 其他原逻辑（强攻、炸弹协助等）
 	if (cMap[6][2] == 'X' && Judge(6, 2, 0, probabilityTable) > 5000) {
 		if (i == camps[0][0] && j == camps[0][1] && (i1 == 6 && j1 == 2 || i1 == 7 && j1 == 2)) {
-			teshu += 8000 + threat;
+			teshu += 5500 + threat / 2;
 			huang2 = 1;
 		}
 	}
 	// 司令回2营
 	if (cMap[6][2] == 'a') {
 		if (i == 6 && j == 2 && i1 == 7 && j1 == 3)
-			teshu += 10000;
+			teshu += 6500;
 	}
 	// 吃子后，司令落2营
 	if (cMap[7][2] == 'X' && cMap[7][3] == 'a' && mchess[1] != 'b') {
 		if (i == 7 && j == 3 && i1 == 7 && j1 == 2) {
-			teshu += 10000;
+			teshu += 6500;
 			huang2 = 1;
 		}
 	}
 	// 司令落3营
 	if (cMap[7][2] == 'a' && huang2 == 1) {
 		if (i == 7 && j == 2 && i1 == 8 && j1 == 2)
-			teshu += 10000;
+			teshu += 6500;
 	}
 	// 司令落2营后，炸弹先行营
 	if (cMap[7][3] == '0' && cMap[8][2] == 'a') {
 		if (cMap[8][3] == 'k' && i == 8 && j == 3 && i1 == 7 && j1 == 3)
-			teshu += 12000;
+			teshu += 7500;
 	}
 	// 回2行营
 	if ((mchess[1] != 'b' && cMap[7][3] == 'a' && cMap[6][2] != 'X' && cMap[7][2] != 'X') || (cMap[7][3] == 'a' && huang1 == 1) || (NumChess(cMap) <= 19)) {
 		if (i == 7 && j == 3 && i1 == 8 && j1 == 2)
-			teshu += 10000;
+			teshu += 6500;
 	}
 	// 回3行营
 	if (cMap[8][2] == 'a') {
 		if (i == 8 && j == 2 && i1 == 9 && j1 == 3)
 			if (cMap[7][2] == 'X' && cMap[8][4] != 'X' && cMap[9][4] != 'X' && cMap[8][3] != 'X' && cMap[10][4] != 'X' && cMap[10][3] != 'X' && cMap[10][2] != 'X')
-				teshu -= 8000;
+				teshu -= 5000;
 			else
-				teshu += 8000;
+				teshu += 5000;
 	}
 	// 不允许其他棋子占据行营
 	//要移动的棋子不是司令
@@ -1210,22 +1210,22 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 	{
 		if (cMap[6][4] == 'a' || cMap[7][3] == 'a' || cMap[8][2] == 'a') {
 			if ((i1 == 7 && j1 == 3) || (i1 == 8 && j1 == 2) || (i1 == 9 && j1 == 3))
-				teshu -= 8000;
+				teshu -= 5000;
 		}
 	}
 	if (IsMyChess(cMap, 9, 3) == 1 && i1 == 8 && j1 == 2)
 		teshu = teshu - 500;
 	if (IsMyChess(cMap, 9, 3) == 1 && i1 == 10 && j1 == 2)
-		teshu += 4000;
-	
+		teshu += 3000;
+
 
 	// 针对司令死亡后炸弹进入中间行营造成军长无法有效回去的特殊判断
 	if (mchess[0] != 'a') {
-		
+
 		if (cMap[7][1] == 'k' && IsMyChess(cMap, 7, 1) == 1 && i1 == 8 && j1 == 2)
-				teshu -= 3000;
+			teshu -= 2500;
 		if (cMap[7][3] == 'k' && IsMyChess(cMap, 7, 3) == 1 && i1 == 8 && j1 == 2)
-				teshu -= 3000;
+			teshu -= 2500;
 
 		//右防御
 		if (mchess[0] == 'b' && cMap[9][3] != 'b')
@@ -1233,11 +1233,11 @@ int evaluateCommanderStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 			if (cMap[8][2] == 'k') {
 				if (cMap[8][1] == '0') {
 					if (IsMyChess(cMap, 8, 2) == 1 && i1 == 8 && j1 == 1)
-						teshu += 3000;
+						teshu += 2500;
 				}
 				if (cMap[8][3] == '0') {
 					if (IsMyChess(cMap, 8, 2) == 1 && i1 == 8 && j1 == 3)
-						teshu += 3500;
+						teshu += 2800;
 				}
 			}
 		}
@@ -2225,6 +2225,60 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 	{
 		teshu = teshu + 1000;
 	}
+	////(8,2)行营防御游龙特判
+	//if (i1 == 8 && j1 == 2 && cMap[8][2] == '0') {
+	//	// 检查我方其他行营被占据情况
+	//	int occupiedCamps = 0;
+	//	int campPositions[][2] = { {7,1}, {7,3}, {9,1}, {9,3} };
+	//	for (int c = 0; c < 4; c++) {
+	//		if (IsMyChess(cMap, campPositions[c][0], campPositions[c][1])) {
+	//			occupiedCamps++;
+	//		}
+	//	}
+
+	//	// 当部分行营已被占据时，优先占据(8,2)
+	//	if (occupiedCamps >= 2) {
+	//		teshu += 6000; // 高优先级占据中路行营
+
+	//		// 检查是否有敌方边路威胁（左右游龙风险）
+	//		bool leftThreat = false, rightThreat = false;
+	//		for (int row = 6; row <= 10; row++) {
+	//			if (IsOppChess(cMap, row, 0)) leftThreat = true;
+	//			if (IsOppChess(cMap, row, 4)) rightThreat = true;
+	//		}
+
+	//		if (leftThreat && rightThreat) {
+	//			teshu += 8000; // 双边威胁时更高优先级
+	//		}
+	//		else if (leftThreat || rightThreat) {
+	//			teshu += 4000; // 单边威胁时中等优先级
+	//		}
+
+	//		// 如果是小子（营长以下），额外加分鼓励占据关键行营
+	//		if (cMap[i][j] >= 'e' && cMap[i][j] <= 'i') {
+	//			teshu += 3000; // 鼓励小子占据关键行营
+	//		}
+	//	}
+	//}
+
+	//// 防止敌方左右边游龙的通用逻辑
+	//bool hasLeftSideThreat = false;
+	//bool hasRightSideThreat = false;
+	//for (int row = 6; row <= 9; row++) {
+	//	if (IsOppChess(cMap, row, 0)) hasLeftSideThreat = true;
+	//	if (IsOppChess(cMap, row, 4)) hasRightSideThreat = true;
+	//}
+
+	//// 当存在边路威胁时，鼓励占据中路关键位置
+	//if ((hasLeftSideThreat || hasRightSideThreat) && (i1 == 8 && j1 == 2)) {
+	//	teshu += 4000; // 基础防游龙分数
+
+	//	// 如果同时存在左右威胁，更高优先级
+	//	if (hasLeftSideThreat && hasRightSideThreat) {
+	//		teshu += 3000; // 额外防御分数
+	//	}
+	//}
+
 	int flag3 = 0, flag4 = 0;
 	//3.炸弹保护和使用
 	if (cMap[i][j] == 'k')
