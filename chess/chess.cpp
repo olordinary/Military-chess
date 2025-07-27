@@ -1264,7 +1264,7 @@ int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		bool nearAlly = false;
 		for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
 			int ni = i1 + dx, nj = j1 + dy;
-			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k' || cMap[ni][nj] == 'c')) nearAlly = true;
+			if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'k')) nearAlly = true;
 		}
 		if (threat > 5000 && !nearAlly) teshu -= 4000;  // 惩罚高威胁孤立
 		// 协同攻击
@@ -1278,6 +1278,14 @@ int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 		if (i1 == 6 && j1 == 2) teshu += 2000;
 		if (threat > 4000 && i1 > i) teshu += 3000;
 	}
+
+	bool nearBig = false;
+	for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
+		int ni = i + di, nj = j + dj;
+		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'c' || cMap[ni][nj] == 'k')) nearBig = true;
+	}
+	if (nearBig && cMap[i][j] == 'b') teshu += 2000;
+
 	return 0;
 }
 
@@ -1292,6 +1300,9 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 					int dist = abs(i1 - dx) + abs(j1 - dy);
 					if (dist <= 2 && cMap[i1][j1] == '0')
 						teshu += 2000;  // 当前移动接近师长加分
+					if ((abs(i1 - dx) == 0 || abs(j1 - dy) == 0) && cMap[i1][j1] == '0') {
+						teshu += 1000;
+					}
 				}
 	}
 	// 师长高风险移动时鼓励炸弹支持：如果师长移动到高威胁，检查是否有炸弹附近
@@ -1316,13 +1327,18 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 					if (distToPos <= 1) hasBrigadeSupport = true;  // 旅长靠近原位
 				}
 		if (hasBrigadeSupport) teshu += 4000;
+
+		// 炸弹判断进攻：基于当前移动的威胁
+		bool hasBombSupport = false;
+		for (int dx = 0; dx < 12; dx++)
+			for (int dy = 0; dy < 5; dy++)
+				if (cMap[dx][dy] == 'k') {
+					int distToPos = abs(dx - i) + abs(dy - j);
+					if (distToPos <= 1) hasBombSupport = true;  // 炸弹靠近原位
+				}
+		if (hasBombSupport) teshu += 2500;    //kc：分值待测试
 	}
-	// 炸弹判断进攻：基于当前移动的威胁
-	if (cMap[i][j] == 'k' && cMap[i1][j1] == 'X') {
-		int threat = ThreatScore(i, j, i1, j1, probabilityTable, cMap);
-		if (threat > 2000) teshu += 3000;
-		else if (threat < -1000) teshu -= 2000;
-	}
+	
 	return 0;
 }
 
@@ -2417,12 +2433,7 @@ int EvaluateAll(int i, int j, int i1, int j1, int probabilityTable[25][14], char
 		}
 	}
 	evaluateArmyChiefStrategy(cMap, i, j, i1, j1, teshu, probabilityTable);
-	bool nearBig = false;
-	for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
-		int ni = i + di, nj = j + dj;
-		if (ni >= 0 && ni < 12 && nj >= 0 && nj < 5 && (cMap[ni][nj] == 'c' || cMap[ni][nj] == 'k')) nearBig = true;
-	}
-	if (nearBig && cMap[i][j] == 'b') teshu += 2000;
+	
 	//军长封堵中路
 	/*if (cMap[i][j] == 'b')
 	{
