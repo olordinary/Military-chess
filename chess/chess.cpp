@@ -1296,71 +1296,6 @@ int evaluateArmyChiefStrategy(char cMap[12][5], int i, int j, int i1, int j1, in
 // 棋子的协同攻击策略
 int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, int& teshu, int probabilityTable[25][14]) {
 
-	// === 战场场景识别和策略权重调整 ===
-	int scenarioType = 0; // 0=未知, 1=强攻雷区, 2=兑子战, 3=后期决战
-	float strategyWeights[5] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }; // 炸弹协同, 工兵协同, 次强协同, 铁路协同, 司令协同
-
-	// 场景识别
-	int totalPieces = 0;        // 我方总棋子数
-	int unknownEnemies = 0;     // 未知敌子数
-	int knownMines = 0;         // 已确认地雷数
-	int totalBombThreat = 0;    // 炸弹威胁总数
-	bool commanderActive = false;      // 我方司令是否前进
-	bool enemyCommanderDetected = false; // 是否发现敌方司令
-
-	// 统计棋盘状态
-	for (int dx = 0; dx < 12; dx++) {
-		for (int dy = 0; dy < 5; dy++) {
-			if (IsMyChess(cMap, dx, dy)) totalPieces++;
-			if (cMap[dx][dy] == 'X') {
-				unknownEnemies++;
-				int bombProb = Judge(dx, dy, 10, probabilityTable);
-				if (bombProb > 6000) totalBombThreat++;
-				int mineProb = Judge(dx, dy, 9, probabilityTable);
-				if (mineProb > 7000) knownMines++;
-				int enemyCommanderProb = Judge(dx, dy, 0, probabilityTable);
-				if (enemyCommanderProb > 7000) enemyCommanderDetected = true;
-			}
-			if (cMap[dx][dy] == 'a' && dx <= 6) commanderActive = true; // 我方司令前进
-		}
-	}
-
-	// 场景一：未知战场，司令活跃
-	if (unknownEnemies > 8 && (commanderActive || enemyCommanderDetected)) {
-		scenarioType = 1;
-		strategyWeights[0] = 1.8f; // 炸弹协同（首要策略 +80%）
-		strategyWeights[1] = 0.6f; // 工兵协同（慎用 -40%）
-		strategyWeights[2] = 1.3f; // 次强协同（师长佯攻 +30%）
-		strategyWeights[3] = 1.4f; // 铁路协同（快速调动 +40%）
-		strategyWeights[4] = 0.5f; // 司令协同（慎用 -50%）
-	}
-	// 场景二：强攻已知雷区
-	else if (knownMines >= 2 && totalPieces > 12) {
-		scenarioType = 2;
-		strategyWeights[0] = 1.5f; // 炸弹协同（必备策略）
-		strategyWeights[1] = 2.0f; // 工兵协同（首要策略）
-		strategyWeights[2] = 1.2f; // 次强协同（侧翼制造压力）
-		strategyWeights[3] = 1.1f; // 铁路协同（搭配）
-		strategyWeights[4] = 0.8f; // 司令协同（谨慎）
-	}
-	// 场景三：兑子战或打破僵局
-	else if (totalPieces >= 8 && totalPieces <= 15 && unknownEnemies <= 6) {
-		scenarioType = 3;
-		strategyWeights[0] = 1.1f; // 炸弹协同（评估后用）
-		strategyWeights[1] = 0.9f; // 工兵协同（中等）
-		strategyWeights[2] = 1.8f; // 次强协同（首要策略）
-		strategyWeights[3] = 1.6f; // 铁路协同（关键策略）
-		strategyWeights[4] = 0.7f; // 司令协同（谨慎）
-	}
-	// 场景四：后期决战，威胁清除
-	else if (totalPieces <= 8 && totalBombThreat <= 1) {
-		scenarioType = 4;
-		strategyWeights[0] = 1.0f; // 炸弹协同（标准）
-		strategyWeights[1] = 0.7f; // 工兵协同（较少使用）
-		strategyWeights[2] = 1.3f; // 次强协同（配合策略）
-		strategyWeights[3] = 1.7f; // 铁路协同（高效策略）
-		strategyWeights[4] = 2.2f; // 司令协同（最优策略）
-	}
 	// === 策略2: 与工兵协同（破雷先锋） ===
 // 工兵优先探路排雷，军长在后压阵
 	if (cMap[i][j] == 'i' && cMap[i1][j1] == 'X') {
@@ -1382,33 +1317,32 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (armyChiefBehind) {
-			teshu += (int)(3000 * strategyWeights[1]); // 基础工兵探路奖励
+			teshu += 3000; // 基础工兵探路奖励
 
 			// 特殊情况：疑似地雷区探路
 			int mineProb = Judge(i1, j1, 9, probabilityTable);
 			if (mineProb > 6000) {
-				teshu += (int)(4000 * strategyWeights[1]); // 工兵排雷重大奖励
+				teshu += 4000; // 工兵排雷重大奖励
 			}
 
 			// 探索敌方行营（可能有地雷）
 			if (IsMoveCamp(i1, j1) && i1 <= 5) {
-				teshu += (int)(3500 * strategyWeights[1]); // 探索敌方行营奖励
+				teshu += 3500; // 探索敌方行营奖励
 			}
 
 			// 前线探路额外奖励
-			if (i1 <= 4) teshu += (int)(2000 * strategyWeights[1]);
+			if (i1 <= 4) teshu += 2000;
 
 			// 军长距离适中时额外奖励
 			if (armyChiefDist >= 2 && armyChiefDist <= 3) {
-				teshu += (int)(1500 * strategyWeights[1]); // 最佳压阵距离
+				teshu += 1500; // 最佳压阵距离
 			}
 		}
 		else {
 			// 工兵单独行动时要小心
-			teshu -= (int)(1000 * strategyWeights[1]); // 轻微惩罚，不要轻易牺牲工兵
+			teshu -= 1000; // 轻微惩罚，不要轻易牺牲工兵
 		}
 	}
-
 	// 军长等待工兵探路结果
 	if (cMap[i][j] == 'b') {
 		bool hasScoutingAhead = false;
@@ -1423,9 +1357,10 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (hasScoutingAhead && cMap[i1][j1] == '0') {
-			teshu += (int)(1000 * strategyWeights[1]); // 有工兵探路时，军长可以稍微前进压阵
+			teshu += 1000; // 有工兵探路时，军长可以稍微前进压阵
 		}
 	}
+
 	// === 策略1: 与炸弹协同（核心防御） ===
 	if (cMap[i][j] == 'b' && cMap[i1][j1] == 'X') {
 		bool hasBombProtection = false;
@@ -1449,20 +1384,20 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 
 		if (hasBombProtection) {
 			// 基础炸弹保护奖励
-			teshu += (int)(5000 * strategyWeights[0]);
+			teshu += 5000;
 
 			// 多炸弹保护额外奖励
-			if (bombCount >= 2) teshu += (int)(2000 * strategyWeights[0]);
+			if (bombCount >= 2) teshu += 2000;
 
 			// 距离适中的炸弹保护最优（距离1-2格）
-			if (bestBombDist == 1) teshu += (int)(1500 * strategyWeights[0]); // 邻接保护
-			if (bestBombDist == 2) teshu += (int)(2000 * strategyWeights[0]); // 斜后保护最佳
+			if (bestBombDist == 1) teshu += 1500; // 邻接保护
+			if (bestBombDist == 2) teshu += 2000; // 斜后保护最佳
 
 			// 攻占要道和核心区额外奖励
 			if ((i1 <= 5) || // 攻击前线
 				(i1 == 6 && j1 == 2) || // 中路要道
 				(IsMoveCamp(i1, j1))) { // 重要行营
-				teshu += (int)(3000 * strategyWeights[0]); // 有炸弹保护时攻占要道大幅奖励
+				teshu += 3000; // 有炸弹保护时攻占要道大幅奖励
 			}
 
 		}
@@ -1470,24 +1405,23 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 			// 没有炸弹保护时严格限制军长进攻
 			int enemyThreat = Judge(i1, j1, 0, probabilityTable); // 检查是否为司令
 			if (enemyThreat > 9000) {
-				teshu -= (int)(15000 * strategyWeights[0]); // 严禁无保护军长碰司令
+				teshu -= 15000; // 严禁无保护军长碰司令
 			}
 			else if (Judge(i1, j1, 1, probabilityTable) > 6000) {
-				teshu -= (int)(10000 * strategyWeights[0]); // 严禁无保护攻击大子
+				teshu -= 10000; // 严禁无保护攻击大子
 			}
 			else {
-				teshu -= (int)(5000 * strategyWeights[0]); // 无保护攻击小子也要重度惩罚
+				teshu -= 5000; // 无保护攻击小子也要重度惩罚
 			}
 		}
 	}
-
-	// === 策略1延伸: 价值判断 - 避免军长送死 ===
+	// === 原则3: 价值判断 - 避免军长送死 ===
 	if (cMap[i][j] == 'b') {
 		// 禁止军长去碰疑似炸弹的敌子
 		if (cMap[i1][j1] == 'X') {
 			int bombProb = Judge(i1, j1, 10, probabilityTable);
 			if (bombProb > 7000) {
-				teshu -= (int)(10000 * strategyWeights[0]); // 严禁军长碰炸弹
+				teshu -= 10000; // 严禁军长碰炸弹
 			}
 
 			// 禁止军长兑师长（除非战略价值极高）
@@ -1502,13 +1436,14 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 				}
 
 				if (!hasStrategicValue) {
-					teshu -= (int)(6000 * strategyWeights[0]); // 禁止无意义兑师长
+					teshu -= 6000; // 禁止无意义兑师长
 				}
 			}
 		}
 	}
+
 	// === 策略3: 与师长、旅长等次强子力协同（梯队进攻/虚实结合） ===
-// 佯攻掩护：次强子先发起攻击，军长伺机而动
+	// 佯攻掩护：次强子先发起攻击，军长伺机而动
 	if ((cMap[i][j] == 'c' || cMap[i][j] == 'd' || cMap[i][j] == 'e') && cMap[i1][j1] == 'X') {
 		bool armyChiefNearby = false;
 		// 检查军长是否在附近准备跟进
@@ -1523,20 +1458,19 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (armyChiefNearby) {
-			teshu += (int)(2500 * strategyWeights[2]); // 佯攻掩护奖励
+			teshu += 2500; // 佯攻掩护奖励
 
 			// 用小子冒充大子（伪装身份）
 			if (cMap[i][j] >= 'd') {
-				teshu += (int)(1500 * strategyWeights[2]); // 小子冒充大子的佯攻
+				teshu += 1500; // 小子冒充大子的佯攻
 			}
 
 			// 攻击关键位置时的佯攻价值更高
 			if (IsMoveCamp(i1, j1) || i1 <= 4) {
-				teshu += (int)(2000 * strategyWeights[2]); // 重要目标的佯攻
+				teshu += 2000; // 重要目标的佯攻
 			}
 		}
 	}
-
 	// 军长殿后策略：等待时机进行决定性突击
 	if (cMap[i][j] == 'b' && cMap[i1][j1] == 'X') {
 		bool hasAdvanceTroops = false;
@@ -1554,11 +1488,11 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (hasAdvanceTroops) {
-			teshu += (int)(3000 * strategyWeights[2]); // 有佯攻掩护时的军长攻击
+			teshu += 3000; // 有佯攻掩护时的军长攻击
 
 			// 多路佯攻时军长攻击价值更高
 			if (advanceTroopCount >= 2) {
-				teshu += (int)(2000 * strategyWeights[2]); // 多路掩护下的突击
+				teshu += 2000; // 多路掩护下的突击
 			}
 
 			// 判断敌子价值，优先攻击被佯攻暴露的高价值目标
@@ -1571,10 +1505,11 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 			}
 
 			if (enemyValue >= 6) { // 攻击司令、军长、师长级别
-				teshu += (int)(4000 * strategyWeights[2]); // 决定性突击奖励
+				teshu += 4000; // 决定性突击奖励
 			}
 		}
 	}
+
 	// === 原则5: 保存实力 - 不要浪费军长 ===
 	if (cMap[i][j] == 'b' && cMap[i1][j1] == 'X') {
 		int enemyValue = 0;
@@ -1606,7 +1541,7 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (onRailway || nearRailwayHub) {
-			teshu += (int)(1500 * strategyWeights[3]); // 控制铁路线奖励
+			teshu += 1500; // 控制铁路线奖励
 
 			// 检查是否有工兵在铁路线上能快速支援
 			bool railwaySupport = false;
@@ -1621,7 +1556,7 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 			}
 
 			if (railwaySupport) {
-				teshu += (int)(2000 * strategyWeights[3]); // 有铁路工兵支援奖励
+				teshu += 2000; // 有铁路工兵支援奖励
 			}
 
 			// 检查炸弹是否能通过铁路快速保护
@@ -1637,13 +1572,13 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 			}
 
 			if (railwayBombSupport) {
-				teshu += (int)(2500 * strategyWeights[3]); // 铁路炸弹快速保护奖励
+				teshu += 2500; // 铁路炸弹快速保护奖励
 			}
 		}
 
 		// 如果目标位置能形成更好的铁路控制，奖励移动
 		if (IsRailway(i1, j1) && !IsRailway(i, j)) {
-			teshu += (int)(1000 * strategyWeights[3]); // 移动到铁路线上
+			teshu += 1000; // 移动到铁路线上
 		}
 	}
 	// 工兵和炸弹利用铁路快速机动支援军长
@@ -1665,14 +1600,14 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (supportingArmyChief && armyChiefDist <= 3) {
-			teshu += (int)(2000 * strategyWeights[3]); // 铁路快速支援奖励
+			teshu += 2000; // 铁路快速支援奖励
 
 			if (cMap[i][j] == 'i' && armyChiefDist == 1) {
-				teshu += (int)(1500 * strategyWeights[3]); // 工兵紧急排雷支援
+				teshu += 1500; // 工兵紧急排雷支援
 			}
 
 			if (cMap[i][j] == 'k' && armyChiefDist <= 2) {
-				teshu += (int)(2500 * strategyWeights[3]); // 炸弹紧急保护支援
+				teshu += 2500; // 炸弹紧急保护支援
 			}
 		}
 	}
@@ -1715,12 +1650,12 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 			if (totalBombThreat <= 2) {
 				// 确保司令和军长不在相邻位置（避免被一个炸弹同时炸掉）
 				if (commanderDist >= 3) {
-					teshu += (int)(4000 * strategyWeights[4]); // 双拳出击基础奖励
+					teshu += 4000; // 双拳出击基础奖励
 
 					// 检查是否在不同方向攻击
 					int directionDiff = abs((i1 - i) - (commanderX - i)) + abs((j1 - j) - (commanderY - j));
 					if (directionDiff >= 2) {
-						teshu += (int)(3000 * strategyWeights[4]); // 不同方向攻击奖励
+						teshu += 3000; // 不同方向攻击奖励
 					}
 
 					// 攻击高价值目标时的双强攻
@@ -1733,11 +1668,11 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 					}
 
 					if (enemyValue >= 7) { // 攻击司令、军长级别
-						teshu += (int)(5000 * strategyWeights[4]); // 双强攻打大子超高奖励
+						teshu += 5000; // 双强攻打大子超高奖励
 					}
 
 					// 形成压倒性火力
-					teshu += (int)(2500 * strategyWeights[4]); // 让对手难以同时招架两条强攻路线
+					teshu += 2500; // 让对手难以同时招架两条强攻路线
 				}
 			}
 		}
@@ -1759,17 +1694,17 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		}
 
 		if (armyChiefSupport) {
-			teshu += (int)(3500 * strategyWeights[4]); // 司令有军长策应时的攻击奖励
+			teshu += 3500; // 司令有军长策应时的攻击奖励
 
 			// 司令专门攻击除炸弹外的一切
 			int bombProb = Judge(i1, j1, 10, probabilityTable);
 			if (bombProb < 6000) { // 确认不是炸弹
-				teshu += (int)(2000 * strategyWeights[4]); // 司令避开炸弹的攻击
+				teshu += 2000; // 司令避开炸弹的攻击
 
 				// 攻击敌方司令时的超高奖励
 				int enemyCommanderProb = Judge(i1, j1, 0, probabilityTable);
 				if (enemyCommanderProb > 8000) {
-					teshu += (int)(6000 * strategyWeights[4]); // 司令对司令的终极对决
+					teshu += 6000; // 司令对司令的终极对决
 				}
 			}
 		}
@@ -1799,24 +1734,19 @@ int evaluateCoordinatedStrategy(char cMap[12][5], int i, int j, int i1, int j1, 
 		if (dualAttackSituation) {
 			// 优先保护价值更高的目标（通常是司令）
 			if (commanderDist < armyChiefDist) {
-				teshu += (int)(3500 * strategyWeights[4]); // 优先保护司令
+				teshu += 3500; // 优先保护司令
 			}
 			else {
-				teshu += (int)(3000 * strategyWeights[4]); // 保护军长
+				teshu += 3000; // 保护军长
 			}
 		}
 		else {
 			// 单独情况下优先跟随军长
 			if (armyChiefDist <= 2) {
-				teshu += (int)((2500 + (3 - armyChiefDist) * 500) * strategyWeights[0]); // 距离军长越近分数越高，归为炸弹协同策略
+				teshu += 2500 + (3 - armyChiefDist) * 500; // 距离军长越近分数越高
 			}
 		}
 	}
-
-	// 可选：场景调试信息（正式版本可以注释掉）
-	// printf("场景%d: 总棋子%d, 未知敌子%d, 已知雷%d, 炸弹威胁%d, 司令活跃%s\n", 
-	//        scenarioType, totalPieces, unknownEnemies, knownMines, totalBombThreat, 
-	//        (commanderActive || enemyCommanderDetected) ? "是" : "否");
 
 	return 0;
 }
