@@ -294,6 +294,38 @@ int SolveThreatScore(int i, int j, int dz[25][14], char cMap[12][5])
 
 	return score;
 }
+
+//敌方工兵在铁轨的下一步情况
+int OppSapperMove(int i, int j, char cMap[12][5], int allmove[200][2], int probabilityTable[25][14])
+{
+	int k = 0, i1, j1, num = 0, num1, iSaMove[40][2];
+	char cmap[12][5];
+	memset(moveCount, 0, sizeof(moveCount)); // 初始化移动次数统计
+	if (IsOppChess(cMap, i, j) && !IsBaseCamp(i, j))//对方的棋子 不在行营
+	{
+		moveCount[i][j]++;
+		//敌方在轨道的工兵
+		if (Judge(i, j, 8, probabilityTable) > 5000 && IsRailway(i, j))
+		{
+			iSaMove[0][0] = i;
+			iSaMove[0][1] = j;
+			for (i1 = 0; i1 < 12; i1++)      //存储工兵可移动的所有位置
+			{
+				for (j1 = 0; j1 < 5; j1++)
+					cmap[i1][j1] = cMap[i1][j1];
+			}
+			num = SapperRail(iSaMove, cmap, i, j, 0);
+			for (num1 = 1; num1 < num; num1++)
+			{
+				allmove[k][0] = iSaMove[num1][0];
+				allmove[k][1] = iSaMove[num1][1];
+				k++;
+			}
+		}
+	}
+	return k;
+}
+
 //判断敌方的下一步 
 //kc:i,j表示当前棋子的位置
 //kc:allmove[200][2]记录所有敌方可能的移动情况
@@ -649,6 +681,7 @@ int DefendFlag(char cMap[12][5], int i0, int j0, int i1, int j1,int probabilityT
 int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int probabilityTable[25][14]) {
 	int i = 6, j, Score = 0;
 	char ChessRanking[25];
+	int allmove[200][2];
 
 	if (side == 'L') { // 守护左侧
 		j = 0;
@@ -684,6 +717,34 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int pr
 		int Rsum = 0;
 		if (cMap[11][3] == 'l')
 		{
+			//add by kc:防止敌方工兵飞雷神
+			for (int u = 0; u < 12; u++) {
+				for (int v = 0; v < 5; v++) {
+					if (Judge(i, j, 8, probabilityTable) > 5000 && IsRailway(u, v)) {
+						int k = OppSapperMove(u, v, cMap, allmove, probabilityTable);
+						for (int w = 0; w < k; w++) {
+							if (allmove[w][0] == 10 && allmove[w][1] == 3) {
+
+								if (i1 == 10 && j1 == 4)
+								{
+									Score += 7500;
+								}
+
+								if ((i1 == 8 || i1 == 9) && j1 == 4)
+								{
+									Score += 5000;
+								}
+
+								if (i1 == 10 && j1 == 2)
+								{
+									Score += 4500;
+								}
+							}
+						}
+					}
+				}
+			}
+
 			// 添加敌方密度评估（动态调整阈值）
 			int enemyDensity = evaluateEnemyDensity(9, 3, cMap);  // 假设调用现有函数，评估右侧中心密度
 			int dynamicThreshold = 4000 + enemyDensity * 300;  // 动态阈值：敌方威胁越大，越易触发回防
@@ -730,6 +791,36 @@ int DefendSide(int side, int i0, int j0, int i1, int j1, char cMap[12][5],int pr
 		//军旗在左边
 		if (cMap[11][1] == 'l')
 		{
+
+			//add by kc:防止敌方工兵飞雷神
+			for (int u = 0; u < 12; u++) {
+				for (int v = 0; v < 5; v++) {
+					if (Judge(i, j, 8, probabilityTable) > 5000 && IsRailway(u, v)) {
+						int k = OppSapperMove(u, v, cMap, allmove, probabilityTable);
+						for (int w = 0; w < k; w++) {
+							if (allmove[w][0] == 10 && allmove[w][1] == 1) {
+
+								if (i1 == 10 && j1 == 0)
+								{
+									Score += 7500;
+								}
+
+								if ((i1 == 8 || i1 == 9) && j1 == 0)
+								{
+									Score += 5000;
+								}
+
+								if (i1 == 10 && j1 == 2)
+								{
+									Score += 4500;
+								}
+							}
+						}
+					}
+				}
+			}
+
+
 			// 类似右侧，添加动态阈值
 			int enemyDensity = evaluateEnemyDensity(9, 1, cMap);  // 评估左侧中心密度
 			int dynamicThreshold = 4000 + enemyDensity * 300;
