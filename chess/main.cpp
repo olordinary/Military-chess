@@ -1,3 +1,4 @@
+//这是一个测试，25年9月期的启动项目
 #include"chess.h"
 #include"interface.h"
 
